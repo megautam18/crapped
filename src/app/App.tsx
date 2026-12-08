@@ -11,6 +11,7 @@ import { Music } from '../ui/audio/music';
 import { previewPlayer } from '../ui/audio/preview';
 import { demoDmFile, demoFile } from '../ui/demo';
 import { firstName } from '../ui/format';
+import type { Point } from '../ui/screens/BlackHole';
 import { Landing } from '../ui/screens/Landing';
 import { Picker } from '../ui/screens/Picker';
 import { Progress, Setup } from '../ui/screens/Setup';
@@ -35,6 +36,10 @@ function initialNight(): boolean {
     /* ignore */
   }
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true;
+}
+
+function reducedMotion(): boolean {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
 
 type Screen =
@@ -85,6 +90,9 @@ export default function App() {
   // The model download waits for a tap on phones / mobile data (see modelNeedsConsent).
   const [askAi, setAskAi] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // The black-hole drop animation on the landing page (file name only, for the falling card).
+  const [drop, setDrop] = useState<{ name: string; from: Point | null; key: number } | null>(null);
+  const dropDone = useRef<(() => void) | null>(null);
 
   // Theme is a UI preference only (no chat data), so it may persist.
   useEffect(() => {
@@ -113,18 +121,42 @@ export default function App() {
     setMeId(null);
     dispatch({ type: 'reset' });
     setAi({ results: null, phase: 'waiting', progress: 0 });
+    dropDone.current = null;
+    setDrop(null);
     setScreen({ name: 'landing' });
   }, []);
+
+  /**
+   * Plays the black-hole drop over the landing page; resolves once the screen is covered. The
+   * caller reads the file meanwhile and switches screens after both finish. Skipped (resolves at
+   * once) for reduced motion.
+   */
+  const swallow = (file: File, from: Point | null): Promise<void> => {
+    if (reducedMotion()) return Promise.resolve();
+    music.current?.fx('whoosh');
+    return new Promise((done) => {
+      dropDone.current = done;
+      setDrop((d) => ({ name: file.name, from, key: (d?.key ?? 0) + 1 }));
+    });
+  };
+
+  const stopDrop = () => {
+    dropDone.current = null;
+    setDrop(null);
+  };
 
   useEffect(() => () => reset(), [reset]);
 
   /** A saved Wrapped (.json): validated, then straight to the picker. Nothing is stored. */
-  const openWrapped = async (file: File) => {
+  const openWrapped = async (file: File, from: Point | null) => {
     setError(null);
     if (!music.current) startMusic(skin);
     try {
       if (file.size > WRAPPED_MAX_BYTES) throw new WrappedFileError();
+      const anim = swallow(file, from);
       const w = parseWrapped(await file.text());
+      await anim;
+      stopDrop();
       aiAbort.current?.abort();
       client.current?.terminate();
       client.current = null;
@@ -143,13 +175,14 @@ export default function App() {
       setAskAi(false);
       setScreen({ name: 'picker' });
     } catch (err) {
+      stopDrop();
       setError(err instanceof WrappedFileError ? err.message : new WrappedFileError().message);
       setScreen({ name: 'landing' });
     }
   };
 
-  const load = async (file: File) => {
-    if (/\.json$/i.test(file.name) || file.type === 'application/json') return openWrapped(file);
+  const load = async (file: File, from: Point | null = null) => {
+    if (/\.json$/i.test(file.name) || file.type === 'application/json') return openWrapped(file, from);
     setError(null);
     // the drop/click that brought the file in unlocks audio: start the quiet lobby bed
     if (!music.current) startMusic(skin);
@@ -157,13 +190,28 @@ export default function App() {
     const c = new PipelineClient();
     client.current = c;
     setStage(null);
-    setScreen({ name: 'loading' });
+    // The worker reads the file while the black hole plays. If the animation ends first, show
+    // the progress screen; if the file is ready first, go straight to setup when it ends.
+    let loaded = false;
+    const anim = swallow(file, from);
+    void anim.then(() => {
+      if (loaded || client.current !== c) return;
+      stopDrop();
+      setScreen({ name: 'loading' });
+    });
     try {
       const s = await c.load(file, setStage);
+      loaded = true;
+      await anim;
+      if (client.current !== c) return;
+      stopDrop();
       dispatch({ type: 'sync', ids: s.preview.senders.map((x) => x.id) });
       setSummary(s);
       setScreen({ name: 'setup' });
     } catch (err) {
+      loaded = true;
+      if (client.current !== c) return;
+      stopDrop();
       setError(asPipelineError(err).message);
       setScreen({ name: 'landing' });
     }
@@ -299,7 +347,19 @@ export default function App() {
 
   switch (screen.name) {
     case 'landing':
-      return <Landing onFile={load} onDemo={() => void load(demoFile())} onDemoDm={() => void load(demoDmFile())} error={error} night={night} onNight={setNight} />;
+      return (
+        <Landing
+          onFile={(f, from) => void load(f, from)}
+          onDemo={(from) => void load(demoFile(), from)}
+          onDemoDm={(from) => void load(demoDmFile(), from)}
+          dropping={drop}
+          onGulp={() => music.current?.fx('impact')}
+          onDropped={() => dropDone.current?.()}
+          error={error}
+          night={night}
+          onNight={setNight}
+        />
+      );
     case 'loading':
       return <Progress stage={stage} />;
     case 'building':

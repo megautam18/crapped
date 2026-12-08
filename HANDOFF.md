@@ -77,6 +77,12 @@ The full spec is `PRD Wrapped 2026.md` in the project root. It is **gitignored o
 - **Titles:** +3 harsher Savage roasts per title (more profanity, sexual innuendo, God/prayer/hell jokes). Setup copy now says what Savage is.
 - Verified: `npx tsc -b`, `npx vitest run` (509 passed), `npm run build`. Not checked visually: the Receipts card layout with 5 long roast lines on a small phone. Look at it in `npm run dev`; drop `RECEIPT_COUNT` to 4 if it crowds.
 
+### Black-hole drop animation (branch `blackholedrop`, 2026-12-08, uncommitted)
+- After a file is chosen on the landing page (drop, file picker, demo buttons, saved Wrapped), it falls into a black hole: the page shrinks away, space and stars fade in, the file card spirals in from where it came from (tidally locked, stretching), debris and chat bubbles swirl in, the hole gulps, collapses with a flash and shockwave, and fades into the next screen. About 2.5 s. The disk uses `--app-hot`, so it is orange in dark mode and blue in light mode.
+- Code: `src/ui/screens/BlackHole.tsx` (overlay, framer-motion + CSS conic/mask, no canvas), `src/ui/screens/spiral.ts` (+ test: spiral keyframes, start offset, seeded PRNG). `Landing` gets `dropping`/`onGulp`/`onDropped` and passes the start point; `App.load`/`openWrapped` run the worker parse **in parallel** with the animation and switch screens after both finish (progress screen if the parse is slower, error cuts the animation short). Sounds: `whoosh` on drop, `impact` on gulp. Skipped entirely with `prefers-reduced-motion`.
+- Only the file name is shown on the falling card; nothing new is stored or sent.
+- Verified: `npx tsc -b`, `npx vitest run` (530 passed), `npm run build`; headless Chrome on `npm run preview` (390x844 dark + light, 1440x900): demo reaches setup in about 3 s, no console errors besides the known favicon 404; a junk .txt stops the animation and shows the error. Not checked on real phones (frame rate of 20 debris + 2 masked rotating disks on a low-end Android).
+
 ### TODO, in order
 1. **Owner/humans:** check the real model locally (`npm run fetch-model`, then `npm run build && npm run preview`, "vibes, twins and songs ready"); test on real phones (iOS Safari share sheet, audio, mid-range Android speed, model download on mobile data); then merge and deploy (section 8).
 2. Optional: silence the html-to-image `base-uri` CSP noise during export; add a favicon; tune the era copy (some savage names are crude for a demo); a demo chat with 3 eras would make nicer screenshots.
