@@ -6,6 +6,7 @@
       "label": "Chaotic",
       "emoji": "🌪️",
       "description": "Plans change mid-sentence and somehow it always works out.",
+      "savage": { "label": "Absolute Clusterfuck", "description": "Plans change mid-sentence, nobody knows what the fuck is going on, and somehow you're still invited." },
       "examples": [
         "WAIT WHAT just happened I left for 5 minutes",
         "ok change of plans we're going to goa tonight who's in",
@@ -38,6 +39,7 @@
       "label": "Wholesome",
       "emoji": "🥹",
       "description": "The group's emotional support human. Remembers every birthday.",
+      "savage": { "label": "Suspiciously Sanskaari", "description": "Remembers every birthday, says 'take care' like a church aunty. Nobody is this nice without a body in the freezer." },
       "examples": [
         "so proud of you, you totally deserve this",
         "happy birthday to the kindest human in this group, love you all",
@@ -70,6 +72,7 @@
       "label": "Dry",
       "emoji": "🌵",
       "description": "Replies in one word and means it.",
+      "savage": { "label": "Bone Dry, Zero Foreplay", "description": "Replies in one word. Texting you is like hooking up with a fridge: cold, quick, and nobody finishes." },
       "examples": [
         "ok",
         "k",
@@ -101,6 +104,7 @@
       "label": "Dramatic",
       "emoji": "🎭",
       "description": "Every minor inconvenience is a three-act tragedy.",
+      "savage": { "label": "Main Character Syndrome", "description": "Every minor inconvenience is a three-act tragedy. Even God has you on mute during prayer time." },
       "examples": [
         "I can't believe you would do this to me, after EVERYTHING",
         "this is the worst day of my entire life, no exaggeration",
@@ -133,6 +137,7 @@
       "label": "Flirty",
       "emoji": "😉",
       "description": "Compliments with intent. Has a wink for every occasion.",
+      "savage": { "label": "Horny On Main", "description": "Compliments with intent. Has flirted with everyone in this chat and probably the group icon too." },
       "examples": [
         "you looked really cute in that pic ngl",
         "is it hot in here or is it just your dp",
@@ -164,6 +169,7 @@
       "label": "Unhinged",
       "emoji": "🤡",
       "description": "Thoughts nobody asked for, delivered at 3am with full confidence.",
+      "savage": { "label": "Needs An Exorcism", "description": "3am thoughts nobody asked for, zero supervision, full confidence. Your guardian angel filed for a transfer." },
       "examples": [
         "what if we're all just npcs in a pigeon's dream",
         "i would fight a goose for no reason honestly",
@@ -196,6 +202,7 @@
       "label": "Nerdy",
       "emoji": "🤓",
       "description": "Will 'well actually' you, with sources attached.",
+      "savage": { "label": "Insufferable Know-It-All", "description": "Will 'well actually' you with sources attached. Has been right 400 times and laid zero." },
       "examples": [
         "actually the time complexity of that is O(n log n), not O(n)",
         "did anyone watch the rocket launch, the booster landing was insane",
@@ -227,6 +234,7 @@
       "label": "Planner",
       "emoji": "📅",
       "description": "Has a spreadsheet, a poll and a backup plan for the backup plan.",
+      "savage": { "label": "Control Freak", "description": "Polls, spreadsheets, backup plans. Plans everyone's weekend because their own is fucking empty, bc." },
       "examples": [
         "ok so here's the plan: meet at 7, dinner at 8, movie at 9:30",
         "i made a spreadsheet for the trip budget, everyone fill in your column",

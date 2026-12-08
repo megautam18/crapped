@@ -71,6 +71,12 @@ The full spec is `PRD Wrapped 2026.md` in the project root. It is **gitignored o
   - Known console noise: html-to-image tries to set a `<base>` while exporting a card and the CSP (`base-uri 'none'`) blocks it. The export still renders correctly (fonts are embedded via `fontEmbedCSS`). Harmless, but it shows as CSP errors in the console.
   - `/favicon.ico` 404 still (no favicon).
 
+### Done 2026-12-08 ~20:00 (Savage made harsher, owner request)
+- **Receipts card** (member story, after Words): `src/ui/story/receipts.ts` ranks 14 raw metrics (swears + favourite swear, deleted, edited, chats killed, after-midnight count, median reply, times tagged, longest monologue, laughs, who you reply to most, words, caps, files, days active) by where the member stands in the group, and shows the worst 5 with a roast each. Copy: `src/data/receipts.json` (Savage crude, Mild clean). Hidden when fewer than 2 rows qualify. Tests: `src/ui/story/receipts.test.ts`. Member story is now up to 14 cards.
+- **Savage vibes:** `VibeDef.savage` (optional label + description) in `vibes.json`; `sortedVibes` resolves `label`/`description` per roast level, so vibe cards and summary rows follow Savage/Mild. (This plumbing landed in the owner's commit 39dd69e; the copy and the rest are uncommitted.)
+- **Titles:** +3 harsher Savage roasts per title (more profanity, sexual innuendo, God/prayer/hell jokes). Setup copy now says what Savage is.
+- Verified: `npx tsc -b`, `npx vitest run` (509 passed), `npm run build`. Not checked visually: the Receipts card layout with 5 long roast lines on a small phone. Look at it in `npm run dev`; drop `RECEIPT_COUNT` to 4 if it crowds.
+
 ### TODO, in order
 1. **Owner/humans:** check the real model locally (`npm run fetch-model`, then `npm run build && npm run preview`, "vibes, twins and songs ready"); test on real phones (iOS Safari share sheet, audio, mid-range Android speed, model download on mobile data); then merge and deploy (section 8).
 2. Optional: silence the html-to-image `base-uri` CSP noise during export; add a favicon; tune the era copy (some savage names are crude for a demo); a demo chat with 3 eras would make nicer screenshots.
@@ -88,7 +94,7 @@ The full spec is `PRD Wrapped 2026.md` in the project root. It is **gitignored o
 - **Time convention:** timestamps are floating wall-clock `Date.UTC(...)`, so always use `getUTC*`.
 - **Song catalogue source:** **Last.fm is out** (the owner considers it paid). The catalogue uses the user's Spotify Tracks dataset (`scripts/songs/data/spotify_tracks.csv`, gitignored, ask the owner; Kaggle/HF "spotify-tracks-dataset" by maharshipandya) plus a one-time **MusicBrainz + ListenBrainz** pull (free, no key). **Languages: en, hi, pa, ta, te only.** The pull runs by hand once per release; raw responses are cached in `scripts/songs/raw/` (gitignored), and `npm run songs:build` writes the committed `src/data/songs/*.json`. The app never fetches songs at runtime. The 155 hand-written starter songs live in `scripts/songs/manual.json` and always win duplicates. **Licence:** MusicBrainz tags are CC BY-NC-SA, so the app must stay non-commercial.
 - **Roast boundaries.** Savage is the default; Mild is optional.
-  - Savage allows profanity, Hindi gaalis, crude humour, sexual innuendo and generic God/prayer jokes.
+  - Savage allows profanity, Hindi gaalis, crude humour, sexual innuendo and generic God/prayer jokes. The owner asked (2026-12-08) for Savage to be harsher, close to offensive: explicit sex jokes and religion jokes aimed at the person are in.
   - Savage still has no slurs, no graphic sexual content, and nothing demeaning a specific religion, caste, ethnicity, gender identity, sexuality or disability.
   - Mild is clean and roasts only chat behaviour.
   - Hinglish lines are **gender-neutral** ("aa gaye", "karte ho"), because the templates are filled with any member's name.

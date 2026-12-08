@@ -7,6 +7,7 @@ import * as G from './cards/group';
 import * as M from './cards/member';
 import { ErasCard, MomentCard1, MomentCard2, MomentCard3, storyEras, storyMoments } from './cards/moments';
 import { isDm } from './duo';
+import { buildReceipts } from './receipts';
 import type { CardSpec, StoryCtx } from './types';
 
 const hasEras = (ctx: StoryCtx) => storyEras(ctx).length > 0;
@@ -19,6 +20,7 @@ export const MEMBER_CARDS: CardSpec[] = [
   { id: 'moment-2', label: 'Moment', field: 'bottom', energy: 2, Component: MomentCard2, when: hasMoment(1) },
   { id: 'moment-3', label: 'Moment', field: 'top', energy: 2, Component: MomentCard3, when: hasMoment(2) },
   { id: 'words', label: 'Words', field: 'top', energy: 2, Component: M.WordsCard },
+  { id: 'receipts', label: 'Receipts', field: 'foot', energy: 2, Component: M.ReceiptsCard, when: (ctx) => !!ctx.member && buildReceipts(ctx.stats, ctx.member, ctx.roastLevel, '').length >= 2 },
   { id: 'vibe', label: 'Vibe', field: 'bottom', energy: 2, Component: M.VibeCard, ai: true },
   { id: 'twin', label: 'Text Twin', field: 'top', energy: 1, Component: M.TwinCard, ai: true },
   { id: 'people', label: 'Your people', field: 'bottom', energy: 2, Component: M.PeopleCard },

@@ -21,6 +21,7 @@ import { useState } from 'react';
 import { Bar, BeatWords, Body, Chip, Collide, CountUp, Display, Label, PopEmoji, Rise, Row, Shell, Slam, Tilt, Vinyl, useCardEnv, useInteract } from '../kit';
 import { ELIGIBLE_MIN_MESSAGES } from '../../../stats/constants';
 import { isDm } from '../duo';
+import { buildReceipts } from '../receipts';
 import { relationsFor, type Link, type Standing } from '../relations';
 import type { CardProps } from '../types';
 import { AiPending, groupName, sortedVibes, titleFor } from './shared';
@@ -432,6 +433,35 @@ export function StandCard({ ctx }: CardProps) {
                 </span>
               </div>
               <Bar pct={x.pct} at={2 + i * 0.5} highlight={x.rank === 1} note={6 - i} />
+            </div>
+          </Rise>
+        ))}
+      </div>
+    </Shell>
+  );
+}
+
+/** The numbers you'd rather nobody saw, ranked by how badly you do against the group. */
+export function ReceiptsCard({ ctx }: CardProps) {
+  const m = me(ctx);
+  const rows = buildReceipts(ctx.stats, m, ctx.roastLevel, groupName(ctx));
+  const savage = ctx.roastLevel === 'savage';
+  return (
+    <Shell kicker="Receipts">
+      <Rise>
+        <Label>{savage ? 'Evidence. You can\u{2019}t delete this.' : 'The numbers, unfiltered'}</Label>
+      </Rise>
+      <div className="mt-2 flex flex-col">
+        {rows.map((r, i) => (
+          <Rise key={r.key} at={1 + i * 0.5}>
+            <div className="border-t py-1.5" style={{ borderColor: 'var(--line)' }}>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="mono text-[10px] tracking-[0.14em] uppercase" style={{ color: 'var(--muted)' }}>
+                  {r.label}
+                </span>
+                <span className="display accent text-[20px] tabular-nums">{r.value}</span>
+              </div>
+              <p className="body text-[12.5px] leading-snug opacity-85">{r.roast}</p>
             </div>
           </Rise>
         ))}

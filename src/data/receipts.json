@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "receipts": {
+    "swears": {
+      "label": "Swears",
+      "savage": [
+        "{n} swears. Favourite: '{word}', {wc} times. Your mouth needs an exorcism and a Dettol rinse.",
+        "{n} gaalis this year. Your mum thinks you're sanskaari. Your mum hasn't read {group}.",
+        "'{word}' x{wc}. Not a vocabulary, a medical condition. Even the devil said 'bhai, language'.",
+        "{n} swears. Church would ban you, mandir would ban you, the gurdwara would feed you and then ban you.",
+        "{n} cuss words and not one of them was creative. Lazy as fuck, much like everything else you do."
+      ],
+      "mild": [
+        "{n} swears. Favourite: '{word}', {wc} times. The swear jar is now a retirement fund.",
+        "{n} bad words this year. Your keyboard needs a bath.",
+        "'{word}' x{wc}. A signature move, apparently."
+      ]
+    },
+    "deleted": {
+      "label": "Deleted",
+      "savage": [
+        "{n} messages deleted. What the fuck were you hiding? Nudes? Opinions? Both?",
+        "{n} deletions. 'This message was deleted' is your most honest work.",
+        "{n} deleted texts. God saw every single one, bc. So did the screenshots.",
+        "{n} messages unsent. Pulling out has never worked for you, and it's not working here either."
+      ],
+      "mild": [
+        "{n} messages deleted. The mystery continues.",
+        "{n} deletions. Second thoughts, {n} times."
+      ]
+    },
+    "edited": {
+      "label": "Edited",
+      "savage": [
+        "{n} edits. Couldn't get it right the first time, story of your life.",
+        "{n} messages edited. Spelling ka bhi bhagwan hi maalik hai.",
+        "{n} edits. Even your typos need a second take, like everything else you finish early."
+      ],
+      "mild": [
+        "{n} edits. Perfectionist, or just bad at typing?",
+        "{n} messages edited. Draft two is always better."
+      ]
+    },
+    "killers": {
+      "label": "Chats killed",
+      "savage": [
+        "{n} chats killed. You text, everyone suddenly has a life. Funny how that works.",
+        "{n} conversations died right after you spoke. Your messages have a higher body count than you ever will.",
+        "{n} kills. Priests do last rites faster than {group} goes silent after you.",
+        "{n} chats murdered. Silence after your texts isn't peace, it's everyone muting you."
+      ],
+      "mild": [
+        "{n} chats went quiet right after your message. Coincidence? Probably not.",
+        "{n} conversation enders. A natural closer."
+      ]
+    },
+    "night": {
+      "label": "After midnight",
+      "savage": [
+        "{n} texts after midnight. Everyone else at that hour is either asleep or getting laid. You were in {group}.",
+        "{n} messages between 12 and 5am. Even Satan logs off at 3.",
+        "{n} late-night texts. That's {pct}% of your output. Horny, lonely or both. Pick one.",
+        "{n} texts after midnight and still nobody's sliding into your DMs. The math is brutal."
+      ],
+      "mild": [
+        "{n} texts after midnight. Sleep is a suggestion.",
+        "{n} messages between 12 and 5am. The owls approve."
+      ]
+    },
+    "reply": {
+      "label": "Median reply",
+      "savage": [
+        "{t} to reply. Prayers get answered faster, and God doesn't even exist on WhatsApp.",
+        "{t} median reply. Leaving people on read is the only thing you're consistent at.",
+        "{t}. You reply slower than you get turned down, and that's saying something.",
+        "{t} per reply. Every message to you is basically a message in a bottle, bc."
+      ],
+      "mild": [
+        "{t} median reply. Worth the wait? Debatable.",
+        "{t} to reply. The chat moves on without you."
+      ]
+    },
+    "ignored": {
+      "label": "Times tagged",
+      "savage": [
+        "Tagged {n} times all year. Even the spam bots tag you more than {group} does.",
+        "{n} tags. Nobody needs you, nobody summons you, and deep down you know why.",
+        "{n} @mentions. People pray to saints for help; they don't even think of you."
+      ],
+      "mild": [
+        "Tagged only {n} times. Low maintenance, at least.",
+        "{n} @mentions. Nobody needed you this year. Peaceful."
+      ]
+    },
+    "monologue": {
+      "label": "Longest monologue",
+      "savage": [
+        "{n} messages in a row with zero replies. That's not a conversation, that's a cry for help.",
+        "{n} texts straight to nobody. Even Jesus got some replies on the mount.",
+        "{n} in a row. You talk to {group} the way you talk in bed: alone and too long."
+      ],
+      "mild": [
+        "{n} messages in a row. A one-person show.",
+        "{n} texts back to back. Breathe."
+      ]
+    },
+    "laughs": {
+      "label": "Laughs",
+      "savage": [
+        "{n} 'hahaha's. Nobody is that funny, you're just scared of silence.",
+        "{n} laughs. Fake orgasm energy: loud, frequent, nobody believes it.",
+        "{n} lols. Laughing at everything is how people with no personality survive."
+      ],
+      "mild": [
+        "{n} laughs. Great audience.",
+        "{n} hahas. Easily entertained, and that's a gift."
+      ]
+    },
+    "simp": {
+      "label": "Replies most to",
+      "savage": [
+        "You replied to {who} {n} times. Simp is a strong word. Not strong enough, though.",
+        "{n} replies to {who}. Just slide into their DMs already, the whole group can see you thirsting.",
+        "{who} got {n} of your replies. Even your guardian angel thinks this is weird."
+      ],
+      "mild": [
+        "You replied to {who} {n} times. Favourite person? Clearly.",
+        "{n} replies went to {who}. A loyal fan."
+      ]
+    },
+    "words": {
+      "label": "Words typed",
+      "savage": [
+        "{n} words. Longer than the Bible and with fewer miracles.",
+        "{n} words this year, and not one of them got you laid.",
+        "{n} words. Could have written a thesis. Wrote bakchodi instead."
+      ],
+      "mild": [
+        "{n} words. Basically a novel.",
+        "{n} words typed. Your thumbs deserve a holiday."
+      ]
+    },
+    "caps": {
+      "label": "Caps lock",
+      "savage": [
+        "{pct}% of your letters in CAPS. Stop shouting, nobody was listening anyway.",
+        "{pct}% caps. You text like a pastor who just found out about sin.",
+        "{pct}% uppercase. Small dick energy, big caps lock."
+      ],
+      "mild": [
+        "{pct}% of your letters in caps. Very loud.",
+        "{pct}% caps. Enthusiasm, noted."
+      ]
+    },
+    "media": {
+      "label": "Files sent",
+      "savage": [
+        "{n} files. Memes stolen from Instagram don't count as a personality.",
+        "{n} media files. Half memes, half voice notes nobody opened, zero nudes. Boring.",
+        "{n} forwards. You're the WhatsApp uncle of {group}, minus the good morning blessings."
+      ],
+      "mild": [
+        "{n} files shared. The chat's unofficial archive.",
+        "{n} memes, photos and voice notes. A content machine."
+      ]
+    },
+    "present": {
+      "label": "Days active",
+      "savage": [
+        "Here {n} days this year. Touch grass. Touch anyone, honestly.",
+        "{n} days in {group}. Monks have more social contact, and they took a vow.",
+        "Active {n} days. Your phone has seen more of you than any human ever will."
+      ],
+      "mild": [
+        "Active {n} days this year. Dedicated.",
+        "{n} days present. Perfect attendance, nearly."
+      ]
+    }
+  }
+}
