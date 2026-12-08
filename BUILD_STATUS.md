@@ -2,7 +2,7 @@
 
 > **Superseded by `HANDOFF.md`** (start there). This file is the older chronological build log.
 
-Snapshot: 2026-12-07 ~20:35. Spec: `PRD Wrapped 2026.md`. Agents: `.claude/agents/*.md`.
+Snapshot: 2026-12-07 ~20:35 (the queue below was finished 2026-12-08, see the end of this file). Spec: `PRD Wrapped 2026.md`. Agents: `.claude/agents/*.md`.
 
 ## Done (verified)
 - Scaffold: Vite 6 + React 19 + TS 5.9 + Tailwind 4 + framer-motion + Vitest 3, CSP injected at build (`vite.config.ts`). Vite 6, not 8, because local Node is 20.18 (Vite 7/8 need 20.19+).
@@ -72,4 +72,11 @@ Running when paused (let them finish, then verify each with tsc + vitest): Phase
 ## Gotchas
 - Write/Edit tools and bash heredocs here turn `\uXXXX` into literal invisible chars and `\\` into `\`. Use `\u{XXXX}` with the regex `u` flag, and keep sources ASCII.
 - Timestamps are floating wall-clock (`Date.UTC`); always use `getUTC*`.
-- Nothing is committed yet; the user hasn't asked for commits.
+- Work is committed on branches (see HANDOFF.md section 9).
+
+## 2026-12-08 evening: queue items 1-4 done (branch `claude/finish-handoff-dec8`)
+- 1 H1: rules AI computed once in the pipeline worker (`BuildResult.rulesAi`) and passed to `runAiWith` as `fallback`; keyword index in `sampleVibeEvidence`; 150 members 2.4 s → ~0.7 s, off the main thread; deviceMemory ≤ 4 asks before the model download; worker comment fixed.
+- 2 Era and moment cards built; member story ~13 cards, group 14; plain metric cards folded into the intro and the moments.
+- 3 tsc clean, 501 tests pass (4 skipped), build OK, headless Chrome run on the production preview OK (both workers, stories, 1080x1920 export). Real model not checked (Hugging Face is blocked in the cloud sandbox).
+- 4 README with screenshots (`docs/screenshots/`); demo chat switched to made-up American names.
+- Left: owner model check, real-phone test, merge + deploy. Details in HANDOFF.md section 3.

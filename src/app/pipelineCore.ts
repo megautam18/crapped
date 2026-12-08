@@ -2,9 +2,12 @@
  * Pure pipeline steps run by the pipeline worker (and by tests in Node):
  *   loadChat     read the upload (.txt/.zip) and parse every year
  *   summarise    sender list + flags for the Setup screen
- *   buildWrapped merges -> year filter -> stats -> AI input
+ *   buildWrapped merges -> year filter -> stats -> AI input -> instant rules AI
  * Nothing here touches the DOM, storage or the console.
  */
+import { safeRulesAi } from '../ai/client-core';
+import type { AiContent } from '../ai/content';
+import { AI_VIBES } from '../ai/data';
 import { buildAiInput } from '../ai/input';
 import { ParseError, applySenderMap, parseChatText, readChatFile, selectYear } from '../parser';
 import { computeStats } from '../stats';
@@ -164,14 +167,20 @@ function metaOf(chat: ParsedChat, now: Date): ChatMeta {
   };
 }
 
+const NO_SONGS_CONTENT: AiContent = { vibes: AI_VIBES, songs: { version: 1, songs: [] } };
+
 const clock = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-/** Merges/renames, filters to `year`, computes stats and the AI input. */
+/**
+ * Merges/renames, filters to `year`, computes stats, the AI input and the instant rules AI.
+ * `aiContent` (vibes + songs, see loadAiContent) is loaded by the caller because the song
+ * catalogue is an async chunk; without it the rules results have vibes and twins but no songs.
+ */
 export function buildWrapped(
   raw: RawChat,
   senderMap: SenderMap,
   year: number,
-  opts: { now?: Date; onProgress?: Progress } = {},
+  opts: { now?: Date; onProgress?: Progress; aiContent?: AiContent } = {},
 ): BuildResult {
   const onProgress = opts.onProgress ?? noop;
   const now = opts.now ?? new Date();
@@ -187,10 +196,14 @@ export function buildWrapped(
   onProgress('ai-input');
   const aiInput = buildAiInput(chat, stats);
   const t3 = clock();
+  onProgress('ai-rules');
+  const rulesAi = safeRulesAi(aiInput, opts.aiContent ?? NO_SONGS_CONTENT);
+  const t4 = clock();
   return {
     meta: metaOf(chat, now),
     stats,
     aiInput,
-    timings: { mergeMs: t1 - t0, statsMs: t2 - t1, aiInputMs: t3 - t2, totalMs: t3 - t0 },
+    rulesAi,
+    timings: { mergeMs: t1 - t0, statsMs: t2 - t1, aiInputMs: t3 - t2, rulesMs: t4 - t3, totalMs: t4 - t0 },
   };
 }

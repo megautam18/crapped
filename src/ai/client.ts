@@ -2,7 +2,7 @@
  * Main-thread entry point for the AI features.
  *
  *   const ctrl = new AbortController();
- *   const results = await runAi(aiInput, { onStatus: setAiStatus, signal: ctrl.signal });
+ *   const results = await runAi(aiInput, { onStatus: setAiStatus, signal: ctrl.signal, fallback: rulesAi });
  *   // "Skip" button: ctrl.abort()  -> status 'skipped' with rules results
  *
  * runAi never rejects. Status flow: downloading(progress) -> running(progress) -> done(results),
@@ -11,17 +11,10 @@
 import type { AiInput, AiResults } from '../types';
 import { MODEL_CACHE_NAME, modelFileUrl } from './assets';
 import { runAiWith, safeRulesAi, type RunAiOptions } from './client-core';
-import type { AiContent } from './content';
-import { AI_VIBES } from './data';
-import { loadSongCatalogue } from './songs';
+import { loadAiContent } from './load';
 
 export type { RunAiOptions } from './client-core';
-
-/** Vibes + the merged song catalogue. Never rejects (an unloadable catalogue means no songs). */
-export async function loadAiContent(): Promise<AiContent> {
-  const songs = await loadSongCatalogue().catch(() => []);
-  return { vibes: AI_VIBES, songs: { version: 1, songs } };
-}
+export { loadAiContent } from './load';
 
 export async function runAi(input: AiInput, opts: RunAiOptions): Promise<AiResults> {
   const content = await loadAiContent();
@@ -35,7 +28,10 @@ export async function runAi(input: AiInput, opts: RunAiOptions): Promise<AiResul
   );
 }
 
-/** Rule-based results only (no model), e.g. to show something before/without runAi. Never rejects. */
+/**
+ * Rule-based results only (no model). Never rejects. The app gets these from the pipeline worker
+ * (BuildResult.rulesAi) so they never block the main thread; this is for tests and tools.
+ */
 export async function computeFallbackAi(input: AiInput): Promise<AiResults> {
   return safeRulesAi(input, await loadAiContent());
 }
@@ -47,13 +43,17 @@ interface NetworkInfo {
 }
 
 /**
- * True when the ~130 MB model download should wait for a tap: data saver, mobile data, a slow
- * connection, or a touch device with no network info (iOS has no Network Information API).
+ * True when the ~130 MB model download should wait for a tap: a low-memory device, data saver,
+ * mobile data, a slow connection, or a touch device with no network info (iOS has no Network
+ * Information API).
  * Never asks when the model is already cached.
  */
 export async function modelNeedsConsent(): Promise<boolean> {
   if (await isModelCached()) return false;
-  const c = (navigator as Navigator & { connection?: NetworkInfo }).connection;
+  const nav = navigator as Navigator & { connection?: NetworkInfo; deviceMemory?: number };
+  // low-memory devices (<= 4 GB, Chromium only) can lose the tab to the ~118 MB model: ask first
+  if (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4) return true;
+  const c = nav.connection;
   if (c?.saveData) return true;
   if (c?.type === 'cellular' || /(^|-)(2g|3g)$/.test(c?.effectiveType ?? '')) return true;
   if (c?.type === 'wifi' || c?.type === 'ethernet') return false;

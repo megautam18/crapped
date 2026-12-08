@@ -6,30 +6,24 @@ import {
   firstName,
   fitFontSize,
   formatDate,
-  formatDayKey,
   formatDuration,
   formatHour,
-  formatHourRange,
   formatNumber,
   formatPct,
   formatTime,
-  monthName,
   ordinal,
   plural,
   shortName,
-  weekdayName,
 } from '../../format';
 import { firstTextSnippet } from '../../snippet';
 import { motion } from 'framer-motion';
 import { useState } from 'react';
-import { Bar, BeatWords, Body, Chip, Collide, Columns, CountUp, Display, Label, PopEmoji, Rise, Row, Shell, Slam, StreakDots, Tilt, Vinyl, useCardEnv, useInteract, useSfxAt } from '../kit';
+import { Bar, BeatWords, Body, Chip, Collide, CountUp, Display, Label, PopEmoji, Rise, Row, Shell, Slam, Tilt, Vinyl, useCardEnv, useInteract } from '../kit';
 import { ELIGIBLE_MIN_MESSAGES } from '../../../stats/constants';
 import { isDm } from '../duo';
 import { relationsFor, type Link, type Standing } from '../relations';
 import type { CardProps } from '../types';
 import { AiPending, groupName, sortedVibes, titleFor } from './shared';
-
-const HOUR_LABELS = ['12a', '6a', '12p', '6p', '11p'];
 
 function me(ctx: CardProps['ctx']) {
   return ctx.member!;
@@ -54,172 +48,21 @@ export function IntroCard({ ctx }: CardProps) {
           {groupName(ctx).replace(/^the /, 'The ')} sent {formatNumber(ctx.stats.group.totals.messages)} messages this year. Let&rsquo;s talk about yours.
         </Body>
       </Rise>
-      {first ? (
-        <Rise at={4} className="mt-4">
-          <Row k="First text" v={`${formatDate(first.ts, { year: false })}, ${formatTime(first.ts)}`} />
-          {quote ? (
-            <div className="quote mt-2 rounded-2xl px-4 py-3 text-[15px] leading-snug">&ldquo;{quote}&rdquo;</div>
-          ) : first.kind !== 'text' ? (
-            <Row k="It was" v={first.kind === 'media' ? 'A media file. Iconic.' : 'Deleted. Already hiding things.'} />
-          ) : null}
-        </Rise>
-      ) : null}
-    </Shell>
-  );
-}
-
-export function VolumeCard({ ctx }: CardProps) {
-  const m = me(ctx);
-  return (
-    <Shell kicker="Volume">
-      <Rise>
-        <Label>You sent</Label>
-      </Rise>
-      <Rise at={1}>
-        <Display size={fitFontSize(formatNumber(m.messages), { max: 112, min: 56, width: 300, charWidth: 0.6 })} className="accent">
-          <CountUp value={m.messages} at={1} />
-        </Display>
-      </Rise>
-      <Rise at={2}>
-        <Display size={30}>messages</Display>
-      </Rise>
-      <Rise at={4} className="mt-3">
-        <Row k="Words" v={formatNumber(m.words)} />
-        <Row k="Per message" v={`${m.avgWords.toFixed(1)} words`} />
-        <Row k="Share of chat" v={formatPct(m.share)} />
-      </Rise>
-    </Shell>
-  );
-}
-
-export function RankCard({ ctx }: CardProps) {
-  const m = me(ctx);
-  const board = ctx.stats.group.leaderboard;
-  const top = board[0]?.messages ?? 1;
-  const around = board.slice(0, 5);
-  if (!around.some((r) => r.memberId === m.id)) {
-    const mine = board.find((r) => r.memberId === m.id);
-    if (mine) around[around.length - 1] = mine;
-  }
-  const verdict =
-    m.rank === 1 ? 'Top of the chat. Touch grass.' : m.rank === 2 ? 'Silver. So close, so loud.' : m.rank <= 3 ? 'Podium finish.' : m.rank > board.length / 2 ? 'Mostly reading, rarely typing.' : 'Solid mid-table energy.';
-  return (
-    <Shell kicker="Rank">
-      <Rise>
-        <Label>You were the</Label>
-      </Rise>
-      <Drop at={1}>
-        <Display size={104} className="accent">
-          {ordinal(m.rank)}
-        </Display>
-      </Drop>
-      <Rise at={2}>
-        <Body>
-          loudest of {ctx.stats.members.length} people. {verdict}
-        </Body>
-      </Rise>
-      <div className="mt-2 flex flex-col gap-2">
-        {around.map((r, i) => (
-          <Rise key={r.memberId} at={3 + i * 0.5}>
-            <div className="mb-1 flex justify-between text-[13px]">
-              <span className="body font-semibold" style={{ color: r.memberId === m.id ? 'var(--accent)' : undefined }}>
-                {board.indexOf(r) + 1}. {shortName(r.name, 18)}
-              </span>
-              <span className="mono text-[11px] tabular-nums" style={{ color: 'var(--muted)' }}>
-                {formatNumber(r.messages)}
-              </span>
-            </div>
-            <Bar pct={r.messages / top} at={3 + i * 0.5} highlight={r.memberId === m.id} note={6 - i} />
-          </Rise>
-        ))}
-      </div>
-    </Shell>
-  );
-}
-
-export function ActivityCard({ ctx }: CardProps) {
-  const a = me(ctx).activity;
-  const h = a.busiestHour;
-  const vibe = h < 5 ? 'Vampire hours.' : h < 9 ? 'Up before the sun. Weird.' : h < 17 ? 'On company time, apparently.' : h < 21 ? 'Evening yapper.' : 'Late-night menace.';
-  return (
-    <Shell kicker="Activity">
-      <Rise>
-        <Label>Peak hour</Label>
-      </Rise>
-      <Rise at={1}>
-        <Display size={84} className="accent">
-          {formatHour(h)}
-        </Display>
-      </Rise>
-      <Rise at={2}>
-        <Body>{vibe}</Body>
-      </Rise>
-      <Rise at={3} className="mt-2">
-        <Columns values={a.hours} labels={HOUR_LABELS} at={3} describe={(i) => `${formatHourRange(i)} · ${plural(a.hours[i] ?? 0, 'message')}`} />
-      </Rise>
-      <Rise at={5} className="mt-1 flex flex-wrap gap-2">
-        <Chip>{weekdayName(a.busiestWeekday)}s</Chip>
-        <Chip>{monthName(a.busiestMonth)}</Chip>
-        <Chip>{plural(a.activeDays, 'active day')}</Chip>
-      </Rise>
-    </Shell>
-  );
-}
-
-export function StreakCard({ ctx }: CardProps) {
-  const m = me(ctx);
-  const s = m.streak;
-  const day = m.activity.busiestDay;
-  return (
-    <Shell kicker="Streak">
-      <Rise>
-        <Label>Longest streak</Label>
-      </Rise>
-      <Rise at={1} className="flex items-baseline gap-2">
-        <Display size={112} className="accent">
-          <CountUp value={s.days} at={1} />
-        </Display>
-        <Display size={28}>days</Display>
-      </Rise>
-      {s.days > 0 ? (
-        <Rise at={2}>
-          <StreakDots days={s.days} at={2} />
-        </Rise>
-      ) : null}
-      <Rise at={3}>
-        <Body>{s.start && s.end ? `${formatDayKey(s.start, { weekday: false })} to ${formatDayKey(s.end, { weekday: false })}, without missing a single day.` : 'No streak. Commitment issues.'}</Body>
-      </Rise>
-      {day ? (
-        <Rise at={4} className="mt-3">
-          <Row k="Busiest day" v={formatDayKey(day.date)} />
-          <Row k="That day" v={plural(day.count, 'message')} />
-        </Rise>
-      ) : null}
-    </Shell>
-  );
-}
-
-export function HabitsCard({ ctx }: CardProps) {
-  const m = me(ctx);
-  const reply = m.reply.medianMs;
-  return (
-    <Shell kicker="Habits">
-      <Rise>
-        <Label>Median reply</Label>
-      </Rise>
-      <Rise at={1}>
-        <Display size={reply === null ? 56 : 84} className="accent">
-          {reply === null ? 'Never' : formatDuration(reply)}
-        </Display>
-      </Rise>
-      <Rise at={2}>
-        <Body>{reply === null ? 'You never reply to anyone. Powerful.' : reply < 60_000 ? 'Faster than your own thoughts.' : reply < 15 * 60_000 ? 'Respectable. Not desperate.' : 'Left on read, professionally.'}</Body>
-      </Rise>
-      <Rise at={4} className="mt-2">
-        <Row k="Chats started" v={formatNumber(m.starters)} />
-        <Row k="Chats killed" v={formatNumber(m.killers)} />
-        <Row k="After midnight" v={formatPct(m.night.share)} />
-        <Row k="Spam bursts" v={m.bursts.count ? `${m.bursts.count} (max ${m.bursts.longest} in a row)` : 'None'} />
+      <Rise at={4} className="mt-4">
+        <Row
+          k="You sent"
+          v={isDm(ctx.stats) ? `${plural(m.messages, 'message')} · ${formatPct(m.share)}` : `${plural(m.messages, 'message')} · ${ordinal(m.rank)} of ${ctx.stats.members.length}`}
+        />
+        {first ? (
+          <>
+            <Row k="First text" v={`${formatDate(first.ts, { year: false })}, ${formatTime(first.ts)}`} />
+            {quote ? (
+              <div className="quote mt-2 rounded-2xl px-4 py-3 text-[15px] leading-snug">&ldquo;{quote}&rdquo;</div>
+            ) : first.kind !== 'text' ? (
+              <Row k="It was" v={first.kind === 'media' ? 'A media file. Iconic.' : 'Deleted. Already hiding things.'} />
+            ) : null}
+          </>
+        ) : null}
       </Rise>
     </Shell>
   );
@@ -313,18 +156,6 @@ export function VibeBody({ kicker, label, vibes }: { kicker: string; label: stri
         ))}
       </div>
     </Shell>
-  );
-}
-
-/** Drops in from above and bounces (rank reveal). */
-function Drop({ children, at = 0 }: { children: React.ReactNode; at?: number }) {
-  const env = useCardEnv();
-  useSfxAt('thud', 0, at, 0.28);
-  if (env.still) return <>{children}</>;
-  return (
-    <motion.div initial={{ y: -160, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: (at * env.beat) / 2, type: 'spring', stiffness: 260, damping: 13 }}>
-      <Tilt max={8}>{children}</Tilt>
-    </motion.div>
   );
 }
 

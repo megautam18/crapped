@@ -31,7 +31,7 @@
     },
     "longest-silence": {
       "savage": [
-        { "headline": "{n} hours of silence.", "sub": "Starting {date}, nobody said a word. Honestly, the best {group} has ever been." },
+        { "headline": "{n} hours of silence.", "sub": "Starting {date}, nobody said a word. Honestly, {group} has never been better." },
         { "headline": "{date}: silence for {n} hours.", "sub": "Not one message. Sab mar gaye the ya bas kisi ko farak nahi padta?" },
         { "headline": "{n} hours. Not a peep.", "sub": "From {date}, total silence. Even the dirty jokes ran out." },
         { "headline": "Dead for {n} hours.", "sub": "{date} onwards: zero messages. Bhagwan bhi bore ho gaye wait karte karte." }

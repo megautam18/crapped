@@ -10,7 +10,7 @@ import { WrappedFileError, parseWrapped, serializeWrapped, wrappedFileName, type
 const NOW = new Date(Date.UTC(2026, 11, 8, 12));
 
 async function demo(showText = false) {
-  const raw = parseChatText(buildDemoChat(2026), { fileName: 'WhatsApp Chat with Chai & Chaos.txt' });
+  const raw = parseChatText(buildDemoChat(2026), { fileName: 'WhatsApp Chat with Taco Tuesday Crew.txt' });
   const r = buildWrapped(raw, {}, 2026, { now: NOW });
   const ai = await computeFallbackAi(r.aiInput);
   const w: WrappedFile = { meta: r.meta, stats: r.stats, ai, roastLevel: 'savage', showText };
@@ -125,7 +125,7 @@ describe('Wrapped file', () => {
   });
 
   it('round-trips a one-on-one chat (no Text Twin)', async () => {
-    const raw = parseChatText(buildDemoDm(2026), { fileName: 'WhatsApp Chat with Meera Iyer.txt' });
+    const raw = parseChatText(buildDemoDm(2026), { fileName: 'WhatsApp Chat with Emma Johnson.txt' });
     const r = buildWrapped(raw, {}, 2026, { now: NOW });
     const ai = await computeFallbackAi(r.aiInput);
     const back = parseWrapped(serializeWrapped({ meta: r.meta, stats: r.stats, ai, roastLevel: 'mild', showText: true }));

@@ -2,7 +2,7 @@
 
 **Start here.** This is the single source of truth for picking the project up on a new machine or in a new Claude Code session. `CLAUDE.md` points here. `BUILD_STATUS.md` is the older chronological log; this file supersedes it.
 
-Last updated: 2026-12-08 ~15:00 IST. Nothing was in flight at the end of the session; the TODO queue in section 3 is where to continue.
+Last updated: 2026-12-08 ~19:15 IST (cloud session, branch `claude/finish-handoff-dec8` on the fork `ItIsNotKeshav/crapped`, PR into `megautam18/crapped`). Nothing is in flight; the TODO queue in section 3 is where to continue.
 
 ---
 
@@ -60,26 +60,20 @@ The full spec is `PRD Wrapped 2026.md` in the project root. It is **gitignored o
   - 130 stats tests; cost +15-80 ms on 40k messages.
   - **Perf-test margin is thin:** the 40k stats perf test reads 806-848 ms against its 1000 ms limit when the whole suite runs in parallel. Rerun before assuming a regression.
 
-### State at the end of this session (2026-12-08 ~15:00)
-Nothing in flight. `npx tsc -b` clean, `npx vitest run` 495/495 (31 files), `npm run build` OK (main chunk 561.6 KB / 183.6 KB gzip; songs are separate lazy chunks). Everything is committed on branch `handoff-dec8`.
+### Done in the follow-up session (2026-12-08, branch `claude/finish-handoff-dec8`)
+- **H1 (done).** The rules AI runs once, in the pipeline worker: `buildWrapped` returns `rulesAi` (`BuildResult.rulesAi`, `timings.rulesMs`); the worker loads the song catalogue with `src/ai/load.ts`; `runAiWith` takes it as `opts.fallback`; App no longer calls `computeFallbackAi`. `sampleVibeEvidence` uses a token index (single words + phrases bucketed by first token); `sampleVibeEvidenceNaive` is kept only for the equivalence test (`src/ai/vibe.test.ts`). Desktop Node, 40k messages: rules AI 25 members 1.3 s → ~0.3 s, 150 members 2.4 s → ~0.7 s, now off the main thread (`src/app/__tests__/rulesPerf.test.ts`). The worker comment is fixed, and model auto-start waits for a tap when `navigator.deviceMemory` ≤ 4.
+  - Side effect: the song chunks are bundled twice (pipeline worker + main thread). The main thread loads its copy only when the model runs (to hand songs to the AI worker), so about +200 KB gzip next to the 118 MB model. Fix later by fetching songs as JSON assets if it matters.
+- **Era and moment cards (done).** `src/ui/story/moments.ts` (copy: deterministic variant picks, title-cased `{word}`, `{group}` = "the group"/"the chat"), `src/ui/story/cards/moments.tsx` (`ErasCard`, `MomentCard1-3`; the big stamp shows the date, time or count, whichever the headline doesn't already say), and `CardSpec.when` + `storyCards(ctx)` in `registry.ts` drop cards with no data (short chats, old saved files). Up to 3 moment cards, 2 when there is an eras card; priority lists in `moments.ts`. The DM story gets the eras card only. Removed cards: member volume/rank/activity/streak/habits (count + rank moved into the intro) and group activity. Demo: member story 13 cards, group 14. One copy line fixed in `moments.json` ("the best {group} has ever been").
+- **Demo chat** is now a made-up American group ("Taco Tuesday Crew", US M/D/YY format, a US phone number for masking/merge) with seasons so the eras and moments show; the DM demo is Jake & Emma. The owner asked for American names. Parser fixtures still use the old names; that is fine.
+- **README** written with screenshots in `docs/screenshots/` (from the demo, made-up names). Regenerate the raw shots with `scripts/screenshots/capture.mjs` against `npm run preview` (Playwright + Chrome) and compose by hand.
+- **Verified:** `npx tsc -b` clean, `npx vitest run` 501 passed / 4 skipped (34 files), `npm run build` OK. Headless Chrome on `npm run preview` (production headers): both workers ran, the group story played 14 cards and the member story 13, and share exported a 1080x1920 PNG.
+  - Not verified here: the real model (Hugging Face is blocked from the cloud sandbox, so `npm run fetch-model` failed and the run used the rules fallback). Run the model check locally.
+  - Known console noise: html-to-image tries to set a `<base>` while exporting a card and the CSP (`base-uri 'none'`) blocks it. The export still renders correctly (fonts are embedded via `fontEmbedCSS`). Harmless, but it shows as CSP errors in the console.
+  - `/favicon.ico` 404 still (no favicon).
 
 ### TODO, in order
-1. **H1 (the last failing audit item; fixes "Done when" #3 for big groups).** The instant rules AI runs on the main thread, and twice: once at `src/app/App.tsx` (`computeFallbackAi`, ~line 189) and again inside `runAiWith` (`src/ai/client-core.ts` ~77). That's 1.3 s for 25 members and 2.4 s for 150 in desktop Node, 4-6x more on a phone. Fix:
-   - (a) compute the rules results in the pipeline worker (`buildWrapped` in `src/app/pipeline.worker.ts`) and add them to `BuildResult`;
-   - (b) pass that result into `runAiWith` instead of recomputing;
-   - (c) speed up `sampleVibeEvidence` in `src/ai/vibe.ts` (~74-89) with one `Map<token, hits>` for single-word keywords plus one combined regex for phrases;
-   - (d) fix the stale comment at `src/ai/worker.ts:31` ("defence in depth on top of the CSP");
-   - (e) optional: also wait for consent when `navigator.deviceMemory` ≤ 4 (iOS tabs can be killed with the 118 MB model).
-
-   Agent: `ai-worker` (it also touches src/app). Verify with a 25- and 150-member synthetic chat; the audit's generator is described in section 6.
-2. **Era and moment cards (approved feature).** The data contract is in `src/types.ts` (`Era`, `EraTrait`, `Moment`, `MomentKind`, `GROUP_MOMENT_KINDS`, `MEMBER_MOMENT_KINDS`, `ErasFile`, `MomentsFile`). The copy lives in `src/data/eras.json` (14 traits × 5 savage/5 mild names, plus `withWord` templates using `{word}`) and `src/data/moments.json` (11 kinds × 4 savage/4 mild `{headline, sub}`). Build:
-   - a "Your year in eras" card for the group and for members who have eras (a timeline of 2-4 eras with name, dates, top word, top emoji, top sender);
-   - moment cards ("14 Feb, 2:47am: 600 messages").
-
-   Title-case `{word}` ("The Goa Era"). Fill `{group}` with "the group" or "the chat". Use the roast level for savage/mild. **Trim plain metric cards** so the member story is about 12 cards: fold volume/rank/activity/streak/habits into moment cards. Goal: Wrapped-style moments, not a stats dashboard. Add the cards to `src/ui/story/registry.ts` with `still` support (needed for share export). Agent: `story-ui`.
-3. **Final verification:** `npx tsc -b`, `npx vitest run`, `npm run build`. Then `npm run build && npm run preview` (preview serves the production security headers) and check in a browser: demo chat, both workers run with no CSP errors, the model loads from /models and /ort ("vibes, twins and songs ready"), and share exports a 1080x1920 PNG.
-4. **README:** setup (`npm install`, `npm run fetch-model`), dev/test/build, `songs:pull`/`songs:build`, deploy, privacy summary. `README.md` is still a placeholder.
-5. **Owner/humans:** test on real phones (iOS Safari share sheet, audio, speed on a mid-range Android, model download on mobile data), then deploy (section 8).
+1. **Owner/humans:** check the real model locally (`npm run fetch-model`, then `npm run build && npm run preview`, "vibes, twins and songs ready"); test on real phones (iOS Safari share sheet, audio, mid-range Android speed, model download on mobile data); then merge and deploy (section 8).
+2. Optional: silence the html-to-image `base-uri` CSP noise during export; add a favicon; tune the era copy (some savage names are crude for a demo); a demo chat with 3 eras would make nicer screenshots.
 
 ### Nice to have (not started)
 - Main bundle is 553 KB min / 180 KB gzip; most of it is React + framer-motion + app code. Try framer-motion `LazyMotion`.
@@ -127,11 +121,12 @@ File (.txt/.zip)
   └─ src/app/pipeline.ts ──► pipeline.worker.ts (Web Worker)
         readChatFile → parseChatText → (user: DD/MM?, merge/rename senders) → applySenderMap
         → selectYear (+ spam filter) → computeStats (+ titles, roasts, eras, moments) → buildAiInput
-  ◄── WrappedStats + AiInput (memory only)
-  App.tsx: computeFallbackAi (instant rule results; see TODO H1) → Picker
+        → computeRulesAi (instant rule results, off the main thread)
+  ◄── WrappedStats + AiInput + rulesAi (memory only)
+  App.tsx: shows rulesAi → Picker
         └─ runAi (src/ai/client.ts) ──► src/ai/worker.ts (Web Worker, optional model)
               results replace the rule results when done; Skip / failure / timeout keep the rules
-  Picker → Story (src/ui/story/Story.tsx) with GROUP_CARDS | DM_CARDS | memberCards(dm)
+  Picker → Story (src/ui/story/Story.tsx) with storyCards(ctx) (GROUP_CARDS | DM_CARDS | memberCards(dm), minus cards with no data)
         └─ ShareButton → src/share (lazy chunk) → 1080x1920 PNG → Web Share / download
 ```
 
@@ -140,7 +135,7 @@ File (.txt/.zip)
 |---|---|---|
 | Shared types | `src/types.ts` | Contract for every module. |
 | Parser | `src/parser/` | `readChatFile` (zip, only the chat entry is decompressed, 50 MB guard), `clean`, `lineFormats`, `dateOrder`, `classify`, `phone` (masking), `senders` (merge map), `selectYear`, `spam`, `title`. |
-| Stats | `src/stats/` | `compute.ts` (all metrics), `activity`, `text`, `mentions`, `titles` (z-score assignment + thresholds), `roast`, `format`, `constants.ts`, eras/moments modules (IN FLIGHT). Word lists: `stopwords.ts`, `swears.ts`. |
+| Stats | `src/stats/` | `compute.ts` (all metrics), `activity`, `text`, `mentions`, `titles` (z-score assignment + thresholds), `roast`, `format`, `constants.ts`, `eras.ts`, `moments.ts`, `log.ts`, `vibeLexicon.ts`. Word lists: `stopwords.ts`, `swears.ts`. |
 | AI | `src/ai/` | `client.ts`/`client-core.ts` (main-thread runner: never rejects, 90 s stall timeout), `worker.ts`, `engine.ts`, `rules.ts` (fallback), `vibe.ts`, `twin.ts`, `songs.ts` (the single song loader + scorer: tags + mood + language), `input.ts`, `config.ts`. |
 | Content | `src/data/` | `titles.json` (21 titles), `vibes.json` (8 vibes), `eras.json`, `moments.json`, `songs/<lang>.json` (generated). |
 | Song scripts | `scripts/songs/` | `pull.mjs`, `build.mjs`, `lib.mjs`, `manual.json`, README. `data/` and `raw/` are gitignored. |
@@ -152,9 +147,9 @@ File (.txt/.zip)
 | Build | `vite.config.ts` | CSP meta + `vercel.json` headers + drops the unused ORT asyncify wasm. |
 
 ### Stories
-- **Group (`GROUP_CARDS`, 12)**: intro, totals, leaderboard, activity, top duo, two awards cards, words, vibe, anthem, drumroll, titles.
-- **Member (`memberCards(dm)`, 15)**: intro, volume, rank, activity, streak, habits, words, vibe, Text Twin, "Your people", "Where you stand", song, drumroll, title, summary. TODO 2 trims these to about 12 using moments.
-- **DM (`DM_CARDS`, 12)**: used when exactly 2 members are left after the year filter.
+- **Group (`GROUP_CARDS`, up to 14)**: intro, totals, leaderboard, eras, up to 3 moments (2 with eras), top duo, two awards cards, words, vibe, anthem, drumroll, titles.
+- **Member (`memberCards(dm)`, up to 13)**: intro (with message count + rank), eras, up to 3 moments (2 with eras), words, vibe, Text Twin, "Your people", "Where you stand", song, drumroll, title, summary. `storyCards(ctx)` drops cards without data.
+- **DM (`DM_CARDS`, 12-13)**: used when exactly 2 members are left after the year filter; adds the eras card when there are eras.
 - **"Which one is you?"** (`meId`) is React state only, never persisted.
 
 ### Skins, audio, shader
@@ -168,7 +163,7 @@ File (.txt/.zip)
 - Any failure falls back to the rules results.
 
 ### Saved Wrapped file
-- `src/app/wrappedFile.ts` serialises stats + AI results with opaque member ids (`m0`, `m1`…). It holds no AiInput samples, no `meId`, and the first message only as the 70-char card snippet when "Show message text" is on (M2, IN FLIGHT).
+- `src/app/wrappedFile.ts` serialises stats + AI results with opaque member ids (`m0`, `m1`…). It holds no AiInput samples, no `meId`, and the first message only as the 80-grapheme card snippet (`src/ui/snippet.ts`) when "Show message text" is on.
 - Import is strict: 2 MB cap, unknown keys rejected, song links must be `https://open.spotify.com/search/…`.
 
 ## 6. Phase 6 audit (2026-12-08)
@@ -213,7 +208,8 @@ Deploys are CLI uploads of the built `dist/` (no git integration). Production hi
 ## 9. Git state
 
 - `main`: Build 1 + PR #1 (teammate's UI/AI).
-- This session's work (share cards, content, audit fixes, eras/moments, song catalogue, this handoff) is committed on a separate branch and pushed for review/merge. Check `git branch -a`, and `git log --oneline main..<branch>`.
+- `handoff-dec8`: share cards, content, audit fixes, eras/moments data, song catalogue.
+- `claude/finish-handoff-dec8` (on the fork `ItIsNotKeshav/crapped`, PR into `megautam18/crapped:handoff-dec8`): H1, era/moment cards, American demo, README + screenshots. Claude has no push access to `megautam18/crapped`; it pushes to the fork.
 
 ## 10. If the last session was cut off
 

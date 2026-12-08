@@ -13,6 +13,7 @@ const STAGE_LABEL: Record<PipelineStage, string> = {
   filtering: 'Picking the year',
   stats: 'Crunching stats',
   'ai-input': 'Preparing the vibe check',
+  'ai-rules': 'Reading the vibes',
 };
 
 export function Progress({ stage, label }: { stage: PipelineStage | null; label?: string }) {

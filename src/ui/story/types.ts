@@ -69,4 +69,6 @@ export interface CardSpec {
   Component: ComponentType<CardProps>;
   /** True for cards that show AI results (vibe, twin, song). */
   ai?: boolean;
+  /** Shown only when this returns true (e.g. eras/moment cards need data the chat may not have). */
+  when?: (ctx: StoryCtx) => boolean;
 }

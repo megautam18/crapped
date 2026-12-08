@@ -18,7 +18,7 @@ import {
   type Vec,
   type VibeWeights,
 } from './scoring';
-import { matchKeyword, normEmoji, prepareKeyword, toMatchText, type PreparedKeyword } from './text';
+import { matchKeyword, normEmoji, prepareKeyword, toMatchText, type MatchText, type PreparedKeyword } from './text';
 
 /* ------------------------------------------------------------------ */
 /* Rules                                                               */
@@ -29,13 +29,37 @@ interface CompiledVibe {
   emojis: string[];
   patterns: PatternSignal[];
 }
-export type CompiledVibeRules = Record<VibeId, CompiledVibe>;
+/**
+ * Keyword lookup built once per compile, so a sample costs one pass over its own tokens instead
+ * of one substring scan per keyword (H1: the rules fallback must stay fast for 150-member groups).
+ *  - single-word keywords: Map from the normalised token (squeeze-2 form, and squeeze-1 form when
+ *    matchKeyword would also try it) to the keyword entries it matches;
+ *  - phrases: bucketed by their first token, so only phrases whose first word occurs are checked;
+ *  - symbol keywords ("!!!"): few, checked as raw substrings.
+ * Matches are exactly those of matchKeyword (see vibe.test.ts).
+ */
+interface KeywordEntry {
+  /** Unique per (vibe, keyword): a keyword counts once per sample even if both forms match. */
+  uid: number;
+  vibe: VibeId;
+  w: number;
+  kw: PreparedKeyword;
+}
+interface KeywordIndex {
+  singleA: Map<string, KeywordEntry[]>;
+  singleB: Map<string, KeywordEntry[]>;
+  phraseA: Map<string, KeywordEntry[]>;
+  phraseB: Map<string, KeywordEntry[]>;
+  symbols: KeywordEntry[];
+}
+export type CompiledVibeRules = Record<VibeId, CompiledVibe> & { readonly index: KeywordIndex };
 
 /** Per-sample evidence cap, so one over-the-top message cannot dominate. */
 const SAMPLE_CAP = 2;
 const EMOJI_WEIGHT = 0.8;
 /** Dry keywords ("ok", "hmm") only count in short replies. */
 const DRY_MAX_TOKENS = 4;
+const NON_ASCII_RE = /[^\u{0}-\u{7F}]/u;
 
 export function compileVibeRules(content: AiContent): CompiledVibeRules {
   const out = {} as CompiledVibeRules;
@@ -60,7 +84,69 @@ export function compileVibeRules(content: AiContent): CompiledVibeRules {
     }
     out[id] = { keywords: [...byKey.values()], emojis: [...emojis], patterns: lex.patterns };
   }
-  return out;
+  return Object.assign(out, { index: buildKeywordIndex(out) });
+}
+
+function pushTo(map: Map<string, KeywordEntry[]>, key: string, e: KeywordEntry): void {
+  const list = map.get(key);
+  if (list) list.push(e);
+  else map.set(key, [e]);
+}
+
+function buildKeywordIndex(rules: Record<VibeId, CompiledVibe>): KeywordIndex {
+  const index: KeywordIndex = { singleA: new Map(), singleB: new Map(), phraseA: new Map(), phraseB: new Map(), symbols: [] };
+  let uid = 0;
+  for (const vibe of VIBE_IDS) {
+    for (const { kw, w } of rules[vibe].keywords) {
+      const e: KeywordEntry = { uid: uid++, vibe, w, kw };
+      if (kw.symbol !== null) {
+        index.symbols.push(e);
+        continue;
+      }
+      // kw.a / kw.b are " tok tok " (padded): a single word has no inner space
+      const a = kw.a.slice(1, -1);
+      const b = kw.b.slice(1, -1);
+      const useB = kw.b.length > 3;
+      if (!a.includes(' ')) {
+        pushTo(index.singleA, a, e);
+        if (useB) pushTo(index.singleB, b, e);
+      } else {
+        pushTo(index.phraseA, a.slice(0, a.indexOf(' ')), e);
+        if (useB) pushTo(index.phraseB, b.slice(0, b.indexOf(' ')), e);
+      }
+    }
+  }
+  return index;
+}
+
+/** Sum of keyword weights per vibe for one sample (each keyword counted at most once). */
+function keywordScores(t: MatchText, tokens: number, index: KeywordIndex, out: VibeWeights): void {
+  const seen = new Set<number>();
+  const hit = (e: KeywordEntry) => {
+    if (seen.has(e.uid)) return;
+    if (e.vibe === 'dry' && tokens > DRY_MAX_TOKENS) return;
+    seen.add(e.uid);
+    out[e.vibe] += e.w;
+  };
+  const a = t.a.trim();
+  const b = t.b.trim();
+  if (a) {
+    for (const tok of a.split(' ')) {
+      const singles = index.singleA.get(tok);
+      if (singles) for (const e of singles) hit(e);
+      const phrases = index.phraseA.get(tok);
+      if (phrases) for (const e of phrases) if (!seen.has(e.uid) && t.a.includes(e.kw.a)) hit(e);
+    }
+  }
+  if (b) {
+    for (const tok of b.split(' ')) {
+      const singles = index.singleB.get(tok);
+      if (singles) for (const e of singles) hit(e);
+      const phrases = index.phraseB.get(tok);
+      if (phrases) for (const e of phrases) if (!seen.has(e.uid) && t.b.includes(e.kw.b)) hit(e);
+    }
+  }
+  for (const e of index.symbols) if (!seen.has(e.uid) && t.raw.includes(e.kw.symbol as string)) hit(e);
 }
 
 export interface KeywordEvidence {
@@ -72,6 +158,27 @@ export interface KeywordEvidence {
 }
 
 export function sampleVibeEvidence(sample: string, rules: CompiledVibeRules): VibeWeights {
+  const t = toMatchText(sample);
+  const tokens = t.a.trim() ? t.a.trim().split(' ').length : 0;
+  const out = emptyVibeWeights();
+  keywordScores(t, tokens, rules.index, out);
+  // every emoji is non-ASCII, so a plain-ASCII sample skips the emoji scan
+  const maybeEmoji = NON_ASCII_RE.test(sample);
+  for (const id of VIBE_IDS) {
+    const r = rules[id];
+    let s = out[id];
+    if (maybeEmoji) for (const e of r.emojis) if (t.emoji.includes(e)) s += EMOJI_WEIGHT;
+    for (const p of r.patterns) if (p.re.test(p.cased ? sample : t.raw)) s += p.w;
+    out[id] = Math.min(SAMPLE_CAP, s);
+  }
+  return out;
+}
+
+/**
+ * Reference implementation (one substring scan per keyword). Kept for the equivalence test
+ * that guards the indexed version; not used at runtime.
+ */
+export function sampleVibeEvidenceNaive(sample: string, rules: CompiledVibeRules): VibeWeights {
   const t = toMatchText(sample);
   const tokens = t.a.trim() ? t.a.trim().split(' ').length : 0;
   const out = emptyVibeWeights();
