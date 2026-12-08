@@ -81,6 +81,13 @@ The full spec is `PRD Wrapped 2026.md` in the project root. It is **gitignored o
 1. **Owner/humans:** check the real model locally (`npm run fetch-model`, then `npm run build && npm run preview`, "vibes, twins and songs ready"); test on real phones (iOS Safari share sheet, audio, mid-range Android speed, model download on mobile data); then merge and deploy (section 8).
 2. Optional: silence the html-to-image `base-uri` CSP noise during export; add a favicon; tune the era copy (some savage names are crude for a demo); a demo chat with 3 eras would make nicer screenshots.
 
+### Experiment: song previews (branch `musictest`, 2026-12-08, not merged)
+- Song cards (`song`, `g-song`, `d-song`) autoplay the matched song's 30 s Apple preview for 15 s, with the soundtrack ducked; the card is lengthened to fit. Pause, hold, mute and card changes stop or pause it. Credit chip "Preview · Apple Music" links to the song.
+- `src/ui/audio/preview.ts`: runtime iTunes Search lookup (only title + artist sent, cached in memory; `in` store, then `us`), strict match picking (`pickPreview`, tested), one shared `<audio>` unlocked in `startMusic` (App.tsx) for iOS. Story wiring in `Story.tsx`.
+- **Breaks the "no requests to other origins" rule on purpose:** CSP adds `connect-src https://itunes.apple.com` and `media-src https://audio-ssl.itunes.apple.com data:`. Apple sees the user's IP and the matched song (no chat text). The header CSP also covers the workers; tightening that per worker is a follow-up if this ships.
+- Sample hit rate on the catalogue: 35/40 (en 7/8, hi 8/8, pa 7/8, ta 7/8, te 6/8). Not yet tried on real phones/browsers.
+- If it ships: consider resolving preview URLs at build time (stored per song) to drop the runtime `connect-src`, and update the PRD ("no audio") and the privacy copy.
+
 ### Nice to have (not started)
 - Main bundle is 553 KB min / 180 KB gzip; most of it is React + framer-motion + app code. Try framer-motion `LazyMotion`.
 - "Superlatives inside the group" cards ("You laughed more than 100% of this group").

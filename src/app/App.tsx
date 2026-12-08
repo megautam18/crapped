@@ -8,6 +8,7 @@ import titlesJson from '../data/titles.json';
 import vibesJson from '../data/vibes.json';
 import type { AiStatus, DateOrder, RoastLevel, TitlesFile, VibesFile } from '../types';
 import { Music } from '../ui/audio/music';
+import { previewPlayer } from '../ui/audio/preview';
 import { demoDmFile, demoFile } from '../ui/demo';
 import { firstName } from '../ui/format';
 import { Landing } from '../ui/screens/Landing';
@@ -219,6 +220,8 @@ export default function App() {
     stopMusic();
     const m = new Music(SKINS[id].track);
     m.start(muted);
+    // same tap: lets the song card start its preview clip later (iOS needs the element unlocked here)
+    previewPlayer.unlock();
     music.current = m;
   }
 

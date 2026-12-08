@@ -11,6 +11,8 @@ import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { ShareButton } from '../../share/ShareButton';
 import type { Music, SfxKind } from '../audio/music';
+import { findPreview, peekPreview, previewPlayer, type Preview } from '../audio/preview';
+import type { SongPick } from '../../types';
 import { Field } from '../shader/Field';
 import { paletteFor, regionMask, type SkinId } from '../skins';
 import { CardEnvContext } from './kit';
@@ -92,6 +94,18 @@ const TRANSITIONS: Record<SkinId, Variants> = {
   },
 };
 
+/** How long a song card plays its preview clip (the clips are 30 s). */
+const PREVIEW_SECONDS = 15;
+
+/** The song a card shows, if it is a song card ('song', 'g-song', 'd-song'). */
+function songPickFor(card: CardSpec, ctx: StoryCtx): SongPick | null {
+  const r = ctx.ai.results;
+  if (!r) return null;
+  if (card.id === 'song') return ctx.member ? (r.members[ctx.member.id]?.song ?? null) : null;
+  if (card.id === 'g-song' || card.id === 'd-song') return r.group.song;
+  return null;
+}
+
 export function Story({ title, cards, ctx, music, muted, onMute, onExit }: StoryProps) {
   const skin = ctx.skin;
   const [index, setIndex] = useState(0);
@@ -106,7 +120,28 @@ export function Story({ title, cards, ctx, music, muted, onMute, onExit }: Story
   const hold = useRef<{ timer: ReturnType<typeof setTimeout> | null; held: boolean }>({ timer: null, held: false });
   const { ref: fitRef, scale, height, wide } = useFitScale();
 
-  const durOf = useCallback((i: number) => (cards[i]?.bars ?? skin.track.barsPerCard) * music.bar, [cards, music, skin]);
+  // Song previews (experiment): look up every song card's clip as soon as the picks exist, so
+  // it is ready (and its card can be lengthened) by the time the card shows.
+  const songKeys = cards.map((c) => songPickFor(c, ctx)).map((p) => (p ? `${p.title}\u{1F}${p.artist}` : ''));
+  const songKeysSig = songKeys.join('\u{1E}');
+  useEffect(() => {
+    for (const c of cards) {
+      const p = songPickFor(c, ctx);
+      if (p) void findPreview(p.title, p.artist);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [songKeysSig]);
+
+  const durOf = useCallback(
+    (i: number) => {
+      const base = (cards[i]?.bars ?? skin.track.barsPerCard) * music.bar;
+      const p = cards[i] ? songPickFor(cards[i]!, ctx) : null;
+      // a song card with a clip stays up long enough to hear it
+      return p && peekPreview(p.title, p.artist) ? Math.max(base, PREVIEW_SECONDS + 0.5) : base;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cards, music, skin, songKeysSig],
+  );
 
   /**
    * Card i runs from `start` (beat-snapped, so taps feel instant) to the nearest bar line about
@@ -197,6 +232,43 @@ export function Story({ title, cards, ctx, music, muted, onMute, onExit }: Story
     },
     [music],
   );
+
+  // Song card: play the matched song's preview (soundtrack ducked), stop it when the card goes.
+  const [activePreview, setActivePreview] = useState<Preview | null>(null);
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
+  const currentSongKey = songKeys[index] ?? '';
+  useEffect(() => {
+    const pick = cards[index] ? songPickFor(cards[index]!, ctx) : null;
+    if (!pick || muted) return;
+    let cancelled = false;
+    let started = false;
+    void findPreview(pick.title, pick.artist).then((p) => {
+      if (cancelled || !p) return;
+      started = true;
+      music.setMuted(true);
+      previewPlayer.play(p.url, PREVIEW_SECONDS);
+      if (music.isPaused) previewPlayer.pause();
+      setActivePreview(p);
+    });
+    return () => {
+      cancelled = true;
+      if (!started) return;
+      previewPlayer.stop();
+      music.setMuted(mutedRef.current);
+      setActivePreview(null);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, currentSongKey, muted, music]);
+
+  const wasPaused = useRef(false);
+  useEffect(() => {
+    const was = wasPaused.current;
+    wasPaused.current = paused;
+    if (!activePreview || was === paused) return;
+    if (paused) previewPlayer.pause();
+    else previewPlayer.resume();
+  }, [paused, activePreview]);
 
   // pause when the tab is hidden
   useEffect(() => {
@@ -399,6 +471,33 @@ export function Story({ title, cards, ctx, music, muted, onMute, onExit }: Story
             </div>
           </div>
         </div>
+
+        {/* song preview credit (Apple's terms: attribute and link back) */}
+        <AnimatePresence>
+          {activePreview ? (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="absolute top-[46px] right-3 z-10"
+              onPointerDown={stop}
+              onPointerUp={stop}
+            >
+              {activePreview.pageUrl ? (
+                <a
+                  href={activePreview.pageUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="chip mono rounded-full px-2.5 py-1 text-[9px] tracking-[0.12em] uppercase"
+                >
+                  {'\u{266A}'} Preview · Apple Music
+                </a>
+              ) : (
+                <span className="chip mono rounded-full px-2.5 py-1 text-[9px] tracking-[0.12em] uppercase">{'\u{266A}'} Preview · Apple Music</span>
+              )}
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
 
         <AnimatePresence>
           {paused ? (
