@@ -184,6 +184,24 @@ The audit passed on privacy and Done-when #1, #2, #4, #5 and #6 (Hinglish vibes 
 
 **Synthetic test exports:** generate them with `src/parser/__fixtures__/generate.ts`. Never use real chats.
 
+### Final pre-release audit (2026-12-08 ~20:00, after H1 + era/moment cards): READY TO DEPLOY
+Real-model browser check (headless Chrome on `npm run preview` with production headers):
+- **Model:** the demo group reached "Vibes, twins and songs ready" from the real model in 28-34 s; the DM in 23 s.
+- **Cards:** every card was clean (group 14, member 13, DM 13), with no raw placeholders.
+- **Share:** exports were 1080x1920.
+- **Network:** only same-origin GETs.
+- **AI blocked:** falls back to rules in about 0.5 s with intact cards.
+
+All six Done-when items PASS. #3 is an estimate: a 40k chat reaches the picker on a phone in about 2.4-3.6 s at 8 members, 3.3-5 s at 25, and 4.9-7.3 s at 150.
+
+Open, non-blocking:
+- **M-1:** real-phone check (model on mobile data, iOS share sheet, audio, Android speed).
+- **L-1:** html-to-image triggers `base-uri 'none'` CSP console noise during export. Harmless; `base-uri 'self'` in `vite.config.ts` would silence it.
+- **L-2:** no favicon.
+- **L-3:** song chunks are bundled for both the pipeline worker and the main thread (about 415 KB gzip fetched in total); serve them as shared JSON assets.
+- **L-4:** the American demo shows Hinglish era/moment copy (e.g. `eras.json:64`, `moments.json:91`); consider choosing copy by chat language, or a Hinglish demo.
+- **L-5:** README picker screenshot shows the rules label (fine for demo shots).
+
 ## 7. Working with the agents
 
 Specialist agent definitions are in `.claude/agents/`. Use them through Claude Code's Agent tool, with one agent per area:
