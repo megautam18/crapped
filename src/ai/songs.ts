@@ -16,7 +16,7 @@ import { VIBE_IDS } from '../types';
 import { SPOTIFY_SEARCH_BASE } from './config';
 import type { AiContent } from './content';
 import { habitSignals, profileTags, type HabitContext, type HabitSignal, type TagWeights } from './habits';
-import { clamp01, greedyUniqueAssign, rankVibes, type VibeWeights } from './scoring';
+import { clamp01, greedyUniqueAssign, rankVibes, rescale, type VibeWeights } from './scoring';
 import { hashString, languageShares, type LanguageShares } from './text';
 
 export const GROUP_KEY = '__group__';
@@ -202,25 +202,86 @@ export interface SongProfile {
   mood: MoodTarget;
   /** Language mix of the member's texting (soft song-language preference). */
   langs: LanguageShares;
+  /** Seed for the variety noise (defaults to `key`); set per chat so picks differ between chats. */
+  seed?: string;
 }
+
+const clampMood = (x: number) => Math.max(0.05, Math.min(0.95, x));
+const MIN_MS = 60_000;
+
+/**
+ * Mood read straight from how someone texts (no message text, just rates): laughing and emoji
+ * lift valence, late nights and one-word replies lower it; caps, !!, bursts, swearing and instant
+ * replies raise energy; laughing, emoji and memes raise danceability.
+ */
+export function chatMood(m: AiMemberInput): MoodTarget {
+  const h = m.habits;
+  const laugh = rescale(h.laughRate, 0.05, 0.45);
+  const emoji = rescale(h.emojiRate, 0.15, 1.2);
+  const caps = rescale(m.style.capsRatio, 0.08, 0.35);
+  const punct = rescale(m.style.punctuationRate, 0.15, 1);
+  const burst = rescale(h.burstRate, 0.005, 0.05);
+  const night = rescale(h.nightShare, 0.05, 0.3);
+  const short = h.avgWords > 0 ? 1 - rescale(h.avgWords, 2, 5) : 0;
+  const long = rescale(h.avgWords, 10, 22);
+  const swear = rescale(h.swearRate, 0.01, 0.1);
+  const media = rescale(h.mediaRate, 0.08, 0.3);
+  const fast = h.replyMedianMs === null ? 0 : 1 - rescale(h.replyMedianMs, 0.5 * MIN_MS, 3 * MIN_MS);
+  const slow = h.replyMedianMs === null ? 0 : rescale(h.replyMedianMs, 20 * MIN_MS, 180 * MIN_MS);
+  return {
+    valence: clampMood(0.42 + 0.28 * laugh + 0.15 * emoji - 0.12 * night - 0.12 * short * (1 - emoji) + 0.05 * media - 0.06 * long),
+    energy: clampMood(0.35 + 0.18 * caps + 0.12 * punct + 0.18 * burst + 0.12 * laugh + 0.08 * swear + 0.08 * fast - 0.15 * short - 0.1 * slow),
+    danceability: clampMood(0.42 + 0.18 * laugh + 0.12 * emoji + 0.1 * media + 0.08 * burst - 0.1 * long - 0.08 * short),
+  };
+}
+
+/**
+ * Pushes each member's chat mood away from the group's average so people in the same chat get
+ * clearly different targets ("the calm one", "the loud one"). `spread` 0 = unchanged.
+ */
+export function spreadMoods(moods: readonly MoodTarget[], spread = 0.6): MoodTarget[] {
+  if (moods.length < 2) return moods.map((m) => ({ ...m }));
+  const mean = { valence: 0, energy: 0, danceability: 0 };
+  for (const m of moods) {
+    mean.valence += m.valence / moods.length;
+    mean.energy += m.energy / moods.length;
+    mean.danceability += m.danceability / moods.length;
+  }
+  return moods.map((m) => ({
+    valence: clampMood(m.valence + spread * (m.valence - mean.valence)),
+    energy: clampMood(m.energy + spread * (m.energy - mean.energy)),
+    danceability: clampMood(m.danceability + spread * (m.danceability - mean.danceability)),
+  }));
+}
+
+/** Share of the target mood that comes from texting habits (the rest from the vibe tags). */
+export const CHAT_MOOD_SHARE = 0.5;
 
 export function buildSongProfile(
   m: AiMemberInput,
   dist: VibeWeights,
   ctx: HabitContext,
-  opts: { isGroup?: boolean; langs?: LanguageShares } = {},
+  opts: { isGroup?: boolean; langs?: LanguageShares; chatMood?: MoodTarget; extraSignals?: readonly HabitSignal[] } = {},
 ): SongProfile {
   const isGroup = opts.isGroup ?? false;
-  const signals = habitSignals(m, ctx).filter((s) => !(isGroup && s.key === 'lurker'));
-  const extra: TagWeights = isGroup ? { squad: 0.8, party: 0.2 } : {};
-  const tags = profileTags(dist, signals, extra);
+  const signals = [...habitSignals(m, ctx).filter((s) => !(isGroup && s.key === 'lurker')), ...(opts.extraSignals ?? [])].sort(
+    (a, b) => b.strength - a.strength,
+  );
+  const tags = profileTags(dist, signals);
+  const tagMood = moodFromTags(tags);
+  const cm = opts.chatMood ?? chatMood(m);
+  const k = CHAT_MOOD_SHARE;
   return {
     key: isGroup ? GROUP_KEY : m.id,
     isGroup,
     dist,
     signals,
     tags,
-    mood: moodFromTags(tags),
+    mood: {
+      valence: (1 - k) * tagMood.valence + k * cm.valence,
+      energy: (1 - k) * tagMood.energy + k * cm.energy,
+      danceability: (1 - k) * tagMood.danceability + k * cm.danceability,
+    },
     langs: opts.langs ?? languageShares(m.samples),
   };
 }
@@ -234,7 +295,7 @@ export function buildSongProfile(
  * The model adds `semantic` x (hub-corrected cosine of profile vs. the song's vibe line), only
  * for songs that have one; for the rest that term is 0, the neutral value of a centred cosine.
  */
-export const SONG_WEIGHTS = { tag: 0.55, mood: 0.3, language: 0.08, popularity: 0.05, semantic: 0.6 };
+export const SONG_WEIGHTS = { tag: 0.55, mood: 0.3, language: 0.3, popularity: 0.05, semantic: 0.6, variety: 0.03 };
 
 export function spotifySearchUrl(title: string, artist: string): string {
   return SPOTIFY_SEARCH_BASE + encodeURIComponent(`${title} ${artist}`);
@@ -258,14 +319,66 @@ export function normalizedTagScores(p: SongProfile, songs: readonly SongDef[]): 
   return raw.map((r) => (max > 0 ? r / max : 0));
 }
 
-/** 0-1: share of the profile's texting in the song's language. */
+/**
+ * 0-1: how much the profile texts in the song's language, relative to its main language (the main
+ * language scores 1, a language used half as often 0.5, one never used 0).
+ */
 export function languageAffinity(langs: LanguageShares, song: SongDef): number {
-  return clamp01(langs[song.language.toLowerCase()] ?? 0);
+  let max = 0;
+  for (const v of Object.values(langs)) if (v > max) max = v;
+  if (max <= 0) return 0;
+  const target = song.language.toLowerCase();
+  let best = 0;
+  for (const [l, v] of Object.entries(langs)) {
+    const rel = l === target ? 1 : (RELATED_LANGUAGES[l]?.[target] ?? 0);
+    best = Math.max(best, (v / max) * rel);
+  }
+  return clamp01(best);
+}
+
+/**
+ * Songs people listen to outside the language they text in: Hindi and Punjabi chats share a lot of
+ * music, and English hits are played everywhere. 1 = same language.
+ */
+export const RELATED_LANGUAGES: Record<string, Partial<Record<string, number>>> = {
+  hi: { pa: 0.7, en: 0.3 },
+  pa: { hi: 0.8, en: 0.3 },
+  ta: { te: 0.3, en: 0.3 },
+  te: { ta: 0.3, hi: 0.2, en: 0.3 },
+  en: {},
+};
+
+/**
+ * Deterministic 0-1 noise per (profile, song): with SONG_WEIGHTS.variety it shuffles near-equal
+ * songs, so two people with the same vibe in different chats don't always get the same track.
+ */
+export function varietyNoise(key: string, songId: string): number {
+  return (mixHash(hashString(`v|${key}`), songIdHash(songId)) % 10007) / 10007;
+}
+
+const ID_HASHES = new Map<string, number>();
+/** hashString(song id), cached: song ids are reused for every profile. */
+function songIdHash(id: string): number {
+  let h = ID_HASHES.get(id);
+  if (h === undefined) {
+    h = hashString(id);
+    ID_HASHES.set(id, h);
+  }
+  return h;
+}
+
+/** Cheap 32-bit integer mix of two hashes (murmur3 finaliser). */
+function mixHash(a: number, b: number): number {
+  let h = Math.imul(a ^ Math.imul(b, 0x9e3779b1), 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return h >>> 0;
 }
 
 /** Deterministic tiny jitter (< 1e-4) so exact ties do not always favour the first song in the file. */
 export function tieJitter(key: string, songId: string): number {
-  return (hashString(`${key}|${songId}`) % 1000) / 1e7;
+  return (mixHash(hashString(key), songIdHash(songId)) % 1000) / 1e7;
 }
 
 /**
@@ -279,16 +392,26 @@ export function songScores(
 ): number[] {
   const tag = normalizedTagScores(p, songs);
   const W = SONG_WEIGHTS;
+  // per-profile work hoisted out of the per-song loop (this runs profiles x catalogue)
+  const langCache = new Map<string, number>();
+  const varietySeed = hashString(`v|${p.seed ?? p.key}`);
+  const tieSeed = hashString(p.key);
   return songs.map((s, i) => {
     const pop = s.popularity === undefined ? 0.5 : s.popularity / 100;
     const sem = semantic?.[i];
+    let lang = langCache.get(s.language);
+    if (lang === undefined) {
+      lang = languageAffinity(p.langs, s);
+      langCache.set(s.language, lang);
+    }
     return (
       W.tag * (tag[i] as number) +
       W.mood * moodSimilarity(p.mood, songMood(s)) +
-      W.language * languageAffinity(p.langs, s) +
+      W.language * lang +
       W.popularity * pop +
       (sem === null || sem === undefined || !Number.isFinite(sem) ? 0 : W.semantic * sem) +
-      tieJitter(p.key, s.id)
+      W.variety * (mixHash(varietySeed, songIdHash(s.id)) % 10007) / 10007 +
+      (mixHash(tieSeed, songIdHash(s.id)) % 1000) / 1e7
     );
   });
 }
@@ -399,7 +522,23 @@ export function assignSongs(
     for (const p of profiles) out.set(p.key, null);
     return out;
   }
-  const picks = greedyUniqueAssign(scores);
+  // The group anthem is shared by everyone, so it picks first; members then share out the rest.
+  const gi = profiles.findIndex((p) => p.isGroup);
+  let picks: (number | null)[];
+  if (gi >= 0 && profiles.length > 1 && songs.length > profiles.length - 1) {
+    let best: number | null = null;
+    (scores[gi] ?? []).forEach((s, c) => {
+      if (Number.isFinite(s) && (best === null || s > (scores[gi]![best] as number))) best = c;
+    });
+    const memberIdx = profiles.map((_, i) => i).filter((i) => i !== gi);
+    const memberScores = memberIdx.map((i) => (scores[i] ?? []).map((s, c) => (c === best ? -Infinity : s)));
+    const memberPicks = greedyUniqueAssign(memberScores);
+    picks = profiles.map(() => null);
+    picks[gi] = best;
+    memberIdx.forEach((i, k) => (picks[i] = memberPicks[k] ?? null));
+  } else {
+    picks = greedyUniqueAssign(scores);
+  }
   profiles.forEach((p, i) => {
     const idx = picks[i];
     const song = idx === null || idx === undefined ? undefined : songs[idx];

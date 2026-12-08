@@ -81,6 +81,13 @@ The full spec is `PRD Wrapped 2026.md` in the project root. It is **gitignored o
 1. **Owner/humans:** check the real model locally (`npm run fetch-model`, then `npm run build && npm run preview`, "vibes, twins and songs ready"); test on real phones (iOS Safari share sheet, audio, mid-range Android speed, model download on mobile data); then merge and deploy (section 8).
 2. Optional: silence the html-to-image `base-uri` CSP noise during export; add a favicon; tune the era copy (some savage names are crude for a demo); a demo chat with 3 eras would make nicer screenshots.
 
+### Song matching rework (branch `musictest`, 2026-12-08, uncommitted)
+- **Individual songs** (`src/ai/songs.ts`, `rules.ts`): target mood = 50% vibe tags + 50% `chatMood()` read from texting rates (laughs, emoji, caps, !!, bursts, swearing, reply speed, night share, message length), with `spreadMoods()` pushing members apart from the chat average.
+- **Language**: `languageAffinity` is relative to the main language (main = 1) with `RELATED_LANGUAGES` credit (hi<->pa, en 0.3 for everyone); weight 0.08 -> 0.3. `text.ts` detects romanised Punjabi/Tamil/Telugu (`romanisedIndicLanguage`, 2+ marker words).
+- **Group song**: no more fixed squad/party tags; `groupSignals()` (habits.ts) adds balanced / carried / busy / dead; the group profile uses its own chat mood; the group picks its song before members (`assignSongs`); group vibe now weights members by sqrt(messages) (also changes the group vibe card).
+- Per-chat `seed` + `SONG_WEIGHTS.variety` (0.03) shuffles near-equal songs between chats. Scoring hot loop hoisted (150 members: 1.3 s -> 0.85 s).
+- **Still limited by the catalogue**: most generated songs only carry genre-like tags (hi/ta/te "dramatic, romantic"), so personality vibes still lean on the 155 hand-picked songs, and Telugu/Punjabi chats with dry/chaotic vibes can fall back to English/Hindi songs. Fix = re-tag the catalogue (`scripts/songs/tag.mjs`, Gemini, not run yet; or tag by hand).
+
 ### Experiment: song previews (branch `musictest`, 2026-12-08, not merged)
 - Song cards (`song`, `g-song`, `d-song`) autoplay the matched song's 30 s Apple preview for 15 s, with the soundtrack ducked; the card is lengthened to fit. Pause, hold, mute and card changes stop or pause it. Credit chip "Preview · Apple Music" links to the song.
 - `src/ui/audio/preview.ts`: runtime iTunes Search lookup (only title + artist sent, cached in memory; `in` store, then `us`), strict match picking (`pickPreview`, tested), one shared `<audio>` unlocked in `startMusic` (App.tsx) for iOS. Story wiring in `Story.tsx`.

@@ -113,6 +113,56 @@ const HINGLISH_MARKERS = new Set([
   'pagal', 'bakwaas', 'scene', 'milte', 'ghar', 'khana', 'paisa', 'dekh', 'dekho', 'sun', 'suno', 'bolo',
 ]);
 
+/**
+ * Distinctive romanised Punjabi / Tamil / Telugu words (Tanglish, Tenglish). Kept to words that are
+ * rare in English and Hinglish, so a sample needs 2+ of them to count.
+ */
+const ROMANISED_MARKERS: Record<'pa' | 'ta' | 'te', ReadonlySet<string>> = {
+  pa: new Set([
+    'kithe', 'kitthe', 'ithe', 'othe', 'mainu', 'mennu', 'tainu', 'tenu', 'sanu', 'sannu', 'tuhanu', 'tuhada', 'tuhadi',
+    'tusi', 'assi', 'sadda', 'sadde', 'saddi', 'karda', 'kardi', 'karde', 'janda', 'jandi', 'jande', 'hunda', 'hundi',
+    'lagda', 'lagdi', 'paaji', 'paji', 'veere', 'veerji', 'kudi', 'kuri', 'munda', 'mundeya', 'balle', 'chak', 'haiga',
+    'hega', 'kiddan', 'kidda', 'vadhiya', 'changa', 'puttar', 'dasso', 'dass', 'ohnu', 'onu', 'kive',
+  ]),
+  ta: new Set([
+    'machan', 'machi', 'macha', 'mchn', 'enna', 'enga', 'epdi', 'eppadi', 'illa', 'illai', 'seri', 'romba', 'nalla',
+    'sollu', 'sollunga', 'solren', 'solla', 'panna', 'pannu', 'pannalam', 'poda', 'podi', 'vaa', 'vanga',
+    'iruku', 'irukku', 'irukken', 'theriyum', 'theriyala', 'venum', 'vendam', 'paaru', 'naan', 'unaku', 'enaku',
+    'avan', 'aval', 'saapadu', 'sapadu', 'pesu', 'vandhu', 'varen', 'poren', 'mokka', 'gethu', 'semma', 'sema',
+    'aiyo', 'aiyyo', 'thala', 'dei', 'dey', 'kandippa', 'apram', 'appram', 'ippo', 'eppo',
+  ]),
+  te: new Set([
+    'enti', 'entra', 'ento', 'emi', 'emiti', 'ledu', 'leda', 'ledhu', 'cheppu', 'chepu', 'chesav', 'chesanu', 'chestha',
+    'nenu', 'nuvvu', 'nuvu', 'meeru', 'kada', 'kadha', 'baga', 'bagundi', 'avunu', 'bava', 'unnav', 'unnava',
+    'emaindi', 'ekkada', 'akkada', 'ikkada', 'vachav', 'vastunna', 'velthunna', 'vellu', 'pora',
+    'ippudu', 'eppudu', 'manam', 'meeku', 'naaku', 'neeku', 'tinnava', 'ayindi', 'undi', 'gurinchi', 'raa', 'ra',
+  ]),
+};
+
+/**
+ * Romanised Punjabi / Tamil / Telugu: the language with the most marker words (2+ needed, and at
+ * least as many as the Hindi markers, since Punjabi shares a lot of them), else null.
+ */
+export function romanisedIndicLanguage(s: string): 'pa' | 'ta' | 'te' | null {
+  const toks = tokenize(s);
+  let best: 'pa' | 'ta' | 'te' | null = null;
+  let bestN = 1;
+  let hindi = 0;
+  const counts = { pa: 0, ta: 0, te: 0 };
+  for (const tok of toks) {
+    if (HINGLISH_MARKERS.has(tok)) hindi++;
+    for (const l of ['pa', 'ta', 'te'] as const) if (ROMANISED_MARKERS[l].has(tok)) counts[l]++;
+  }
+  for (const l of ['pa', 'ta', 'te'] as const) {
+    if (counts[l] > bestN) {
+      best = l;
+      bestN = counts[l];
+    }
+  }
+  if (best && bestN + (best === 'pa' ? 1 : 0) >= hindi) return best;
+  return null;
+}
+
 function isHinglish(s: string): boolean {
   let markers = 0;
   for (const tok of tokenize(s)) {
@@ -146,8 +196,9 @@ const LATIN_RE = /[a-z]/i;
 export type LanguageShares = Record<string, number>;
 
 /**
- * Rough language mix of a member's texting: Indic script per sample, romanised Hinglish counts as
- * 'hi', other Latin text as 'en'. Samples with neither (emoji only) are ignored.
+ * Rough language mix of a member's texting: Indic script per sample; romanised Punjabi, Tamil and
+ * Telugu by marker words; romanised Hinglish counts as 'hi'; other Latin text as 'en'. Samples with
+ * neither (emoji only) are ignored.
  */
 export function languageShares(samples: readonly string[]): LanguageShares {
   const counts: Record<string, number> = {};
@@ -160,7 +211,7 @@ export function languageShares(samples: readonly string[]): LanguageShares {
         break;
       }
     }
-    if (!lang && LATIN_RE.test(s)) lang = isHinglish(s) ? 'hi' : 'en';
+    if (!lang && LATIN_RE.test(s)) lang = romanisedIndicLanguage(s) ?? (isHinglish(s) ? 'hi' : 'en');
     if (!lang) continue;
     counts[lang] = (counts[lang] ?? 0) + 1;
     n++;
