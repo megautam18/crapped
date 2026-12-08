@@ -19,7 +19,10 @@ const CSP_DIRECTIVES = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval'",
   "worker-src 'self'",
-  "connect-src 'self'",
+  // musictest experiment: song-card previews. The lookup sends only the matched song's title and
+  // artist to Apple's public search API; the clip streams from Apple's audio CDN.
+  "connect-src 'self' https://itunes.apple.com",
+  "media-src 'self' data: https://audio-ssl.itunes.apple.com",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
