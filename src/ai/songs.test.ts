@@ -16,7 +16,7 @@ import {
   spotifySearchUrl,
   spreadMoods,
 } from './songs';
-import { languageShares, romanisedIndicLanguage } from './text';
+import { languageShares, latinLanguage, romanisedIndicLanguage } from './text';
 
 /** Catalogue-style songs: tags + mood numbers, no vibe line (like the phase-7 catalogue). */
 const MOOD_CATALOGUE: SongsFile = {
@@ -260,5 +260,15 @@ describe('group song', () => {
     const res = computeRulesAi(hinglishGroup(), { vibes: VIBES_FIXTURE, songs: MOOD_CATALOGUE });
     // the chaotic group's single best song in this catalogue
     expect(res.group.song!.songId).toBe('clown-music');
+  });
+});
+
+describe('Hinglish vs English per message', () => {
+  it('counts short Hinglish as Hindi, ignores filler, and keeps English English', () => {
+    for (const t of ['kya hua', 'arre yaar', 'abe chup', 'kidhar hai', 'acha', 'bhot sahi', 'mera phone', 'chalo done']) expect(latinLanguage(t)).toBe('hi');
+    for (const t of ['ok', 'lol', 'haha', 'hmm', 'omg']) expect(latinLanguage(t)).toBeNull();
+    for (const t of ['are you coming tonight', 'see you tomorrow', 'that was so funny', 'where are you']) expect(latinLanguage(t)).toBe('en');
+    const everyday = ['kya hua', 'haan bhai', 'kaha hai tu', 'arre yaar', 'ok', 'lol', 'mujhe nahi pata', 'sahi hai', 'are you coming', 'abe chup'];
+    expect(languageShares(everyday).hi!).toBeGreaterThan(0.85);
   });
 });

@@ -211,7 +211,7 @@ const MIN_MS = 60_000;
 
 /**
  * Mood read straight from how someone texts (no message text, just rates): laughing and emoji
- * lift valence, late nights and one-word replies lower it; caps, !!, bursts, swearing and instant
+ * lift valence, late nights and one-word replies lower it slightly (dry is flat, not sad); caps, !!, bursts, swearing and instant
  * replies raise energy; laughing, emoji and memes raise danceability.
  */
 export function chatMood(m: AiMemberInput): MoodTarget {
@@ -229,7 +229,7 @@ export function chatMood(m: AiMemberInput): MoodTarget {
   const fast = h.replyMedianMs === null ? 0 : 1 - rescale(h.replyMedianMs, 0.5 * MIN_MS, 3 * MIN_MS);
   const slow = h.replyMedianMs === null ? 0 : rescale(h.replyMedianMs, 20 * MIN_MS, 180 * MIN_MS);
   return {
-    valence: clampMood(0.42 + 0.28 * laugh + 0.15 * emoji - 0.12 * night - 0.12 * short * (1 - emoji) + 0.05 * media - 0.06 * long),
+    valence: clampMood(0.42 + 0.28 * laugh + 0.15 * emoji - 0.12 * night - 0.04 * short * (1 - emoji) + 0.05 * media - 0.06 * long),
     energy: clampMood(0.35 + 0.18 * caps + 0.12 * punct + 0.18 * burst + 0.12 * laugh + 0.08 * swear + 0.08 * fast - 0.15 * short - 0.1 * slow),
     danceability: clampMood(0.42 + 0.18 * laugh + 0.12 * emoji + 0.1 * media + 0.08 * burst - 0.1 * long - 0.08 * short),
   };

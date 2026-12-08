@@ -192,6 +192,58 @@ const SCRIPT_LANGS: readonly { re: RegExp; lang: string }[] = [
 ];
 const LATIN_RE = /[a-z]/i;
 
+/**
+ * Romanised Hindi beyond the vibe markers: short forms and everyday words people actually type
+ * ("kya hua", "kidhar hai", "bhot sahi", "abe chup"). Song language only; one is enough.
+ */
+const HINDI_WORDS = new Set([
+  ...HINGLISH_MARKERS,
+  'hua', 'hui', 'hue', 'kidhar', 'kidhr', 'idhar', 'udhar', 'bhot', 'bht', 'nai', 'abe', 'gya', 'gyi', 'gye', 'hogya',
+  'hogaya', 'kro', 'krna', 'krde', 'kardo', 'karde', 'rha', 'rhi', 'rhe', 'kiya', 'kia', 'mat', 'mt', 'pata', 'pta',
+  'bata', 'bta', 'batao', 'bol', 'bolna', 'koi', 'sahi', 'sach', 'arre', 'arey', 'oye', 'chup', 'jaldi', 'phir', 'fir',
+  'wapas', 'lekin', 'aur', 'aaja', 'aaya', 'aayi', 'jaa', 'jao', 'hu', 'hoon', 'hun', 'mera', 'meri', 'mere', 'tera',
+  'teri', 'tere', 'uska', 'uski', 'unka', 'kyunki', 'kyuki', 'kaisa', 'kaisi', 'yahan', 'wahan', 'waha', 'yaha',
+  'apun', 'bkl', 'bsdk', 'bc', 'mc', 'saala', 'sala', 'kamina', 'chutiya', 'bhenchod', 'lodu', 'kyaa', 'haa', 'haanji',
+  'thoda', 'zyada', 'jyada', 'bilkul', 'dekha', 'dekhna', 'suna', 'samjha', 'samajh', 'lagta', 'mast', 'bindaas',
+  'bakchodi', 'timepass', 'bhaiya', 'didi', 'kaam', 'kyon', 'jab', 'tab', 'agar', 'magar', 'sirf', 'bahar', 'andar',
+]);
+
+/** Common English words that are not also Hinglish (so no "to", "me", "do", "so", "hi", "in", "us"). */
+const ENGLISH_WORDS = new Set([
+  'the', 'is', 'are', 'was', 'were', 'you', 'your', "you're", 'i', 'im', "i'm", 'it', 'its', "it's", 'this', 'that',
+  'what', 'when', 'where', 'why', 'how', 'and', 'but', 'or', 'of', 'for', 'with', 'at', 'from', 'about', 'will',
+  'would', 'can', 'could', 'should', 'have', 'has', 'had', 'been', 'just', 'not', 'dont', "don't", 'cant', "can't",
+  'didnt', "didn't", 'doesnt', "doesn't", 'going', 'gonna', 'wanna', 'know', 'think', 'want', 'need', 'really', 'very',
+  'there', 'they', 'them', 'their', 'we', 'our', 'he', 'she', 'his', 'her', 'him', 'my', 'all', 'some', 'if', 'then',
+  'than', 'because', 'coming', 'come', 'tomorrow', 'today', 'tonight', 'yes', 'yeah', 'thanks', 'thank', 'please',
+  'sorry', 'good', 'great', 'nice', 'love', 'see', 'get', 'got', 'make', 'let', "let's", 'lets', 'time', 'now',
+  'still', 'also', 'already', 'again', 'an', 'be', 'on', 'by', 'up', 'out', 'who', 'which', 'one', 'like', 'any',
+]);
+
+/**
+ * Language of one Latin-script message: romanised Punjabi/Tamil/Telugu, Hindi ('hi') or English,
+ * or null when it has no telling words ("ok", "lol", "haha", names). Hindi wins ties, and a single
+ * Hindi word is enough when there is no English.
+ */
+export function latinLanguage(s: string): string | null {
+  const regional = romanisedIndicLanguage(s);
+  if (regional) return regional;
+  let hi = 0;
+  let en = 0;
+  const regionalHits = { pa: 0, ta: 0, te: 0 };
+  for (const tok of tokenize(s)) {
+    if (HINDI_WORDS.has(tok)) hi++;
+    else if (ENGLISH_WORDS.has(tok)) en++;
+    for (const l of ['pa', 'ta', 'te'] as const) if (ROMANISED_MARKERS[l].has(tok)) regionalHits[l]++;
+  }
+  if (hi === 0 && en === 0) {
+    // one distinctive regional word and nothing else ("machan", "emaindi")
+    const one = (['pa', 'ta', 'te'] as const).find((l) => regionalHits[l] > 0);
+    return one ?? null;
+  }
+  return hi >= en ? 'hi' : 'en';
+}
+
 /** Language code -> share (0-1) of samples written in it. */
 export type LanguageShares = Record<string, number>;
 
@@ -211,7 +263,7 @@ export function languageShares(samples: readonly string[]): LanguageShares {
         break;
       }
     }
-    if (!lang && LATIN_RE.test(s)) lang = romanisedIndicLanguage(s) ?? (isHinglish(s) ? 'hi' : 'en');
+    if (!lang && LATIN_RE.test(s)) lang = latinLanguage(s);
     if (!lang) continue;
     counts[lang] = (counts[lang] ?? 0) + 1;
     n++;
