@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "traits": {
+    "chaotic": {
+      "savage": ["The Bawaal Era", "Full Bhasad Season", "The Shit-Show Saga", "Plans Cancelled Again, Bc Arc", "The {month} Meltdown"],
+      "mild": ["The Chaos Era", "Plans Changed Again Season", "The Hungama Arc", "Everything Everywhere Phase", "The {month} Meltdown"]
+    },
+    "wholesome": {
+      "savage": ["The Suspiciously Nice Era", "Pyaar Mohabbat Bakwaas Season", "Emotional Support Chutiyas Arc", "The Sanskaari Saga", "Too Wholesome To Roast Phase"],
+      "mild": ["The Wholesome Era", "Group Hug Season", "The Good Vibes Arc", "Emotional Support Chapter", "Pyaar Hi Pyaar Phase"]
+    },
+    "dry": {
+      "savage": ["The 'Hmm Ok' Era", "Sahara Desert Season", "The 'K' Bc Saga", "One-Word Replies Arc", "Seen-Zone Renaissance"],
+      "mild": ["The 'Hmm' Era", "Bone Dry Season", "The One-Word Arc", "Thik Hai Phase", "The Seen-Zone Chapter"]
+    },
+    "dramatic": {
+      "savage": ["The Rona-Dhona Era", "Main Ja Raha Hoon Arc", "Saas-Bahu Serial Season", "Drama Queen Renaissance", "The Bakwaas Tragedy Saga"],
+      "mild": ["The Drama Era", "Main Character Season", "The Plot Twist Arc", "Rona-Dhona Phase", "The Daily Soap Chapter"]
+    },
+    "flirty": {
+      "savage": ["The Thirst Trap Era", "Horny On Main Season", "The Tharki Arc", "Shoot Your Shot Saga", "Lafda Season"],
+      "mild": ["The Flirty Era", "Butterflies Season", "The Crush Arc", "Rizz Renaissance", "The Heart-Eyes Chapter"]
+    },
+    "unhinged": {
+      "savage": ["The 3am Brain-Rot Era", "Dimaag Kharab Season", "Fully Feral Arc", "The Dimaag Ka Dahi Saga", "Bhagwan Bachaye Phase"],
+      "mild": ["The Unhinged Era", "Brain-Rot Season", "Fully Feral Arc", "The Zero Filter Phase", "Unhinged Thoughts Chapter"]
+    },
+    "nerdy": {
+      "savage": ["The Padhaku Era", "Touch Grass Season", "The 'Well Actually' Saga", "Exams Ne Gaand Faadi Arc", "Certified Nerd Renaissance"],
+      "mild": ["The Nerd Era", "Study Grind Season", "The 'Well Actually' Arc", "Big Brain Phase", "The Exam Season Saga"]
+    },
+    "planner": {
+      "savage": ["Peak Planning Committee Arc", "Plans Banenge, Jayenge Nahi Era", "The Excel Sheet Dictator Saga", "Poll Daalo, Ghost Karo Season", "Splitwise Ka Hisaab Phase"],
+      "mild": ["The Planning Era", "Spreadsheet Season", "Planning Committee Arc", "The Itinerary Saga", "Poll After Poll Phase"]
+    },
+    "night": {
+      "savage": ["The 3am Insomniac Era", "Neend Gayi Tel Lene Season", "The Raat Ke Bhoot Arc", "Sleep Is For Losers Phase", "Haraami Hours Saga"],
+      "mild": ["The Night Owl Era", "3am Thoughts Season", "The Midnight Arc", "Sleep Optional Phase", "The After Hours Chapter"]
+    },
+    "quiet": {
+      "savage": ["Ghost Town Season", "The Dead Chat Era", "Sab Mar Gaye Kya Arc", "Tumbleweed Phase", "The Murda Chat Saga"],
+      "mild": ["Ghost Town Season", "The Quiet Era", "Radio Silence Arc", "The Hibernation Phase", "Low Battery Chapter"]
+    },
+    "busy": {
+      "savage": ["The Berozgaar Era", "Notification Hell Season", "Koi Kaam Nahi Hai Arc", "The Unemployment Renaissance", "Spam Ki Baarish Saga"],
+      "mild": ["The Nonstop Era", "Notification Storm Season", "Peak Yapping Arc", "The Busy Bees Phase", "The {month} Avalanche"]
+    },
+    "memes": {
+      "savage": ["The Forwarded Brain Era", "Reel Ke Keede Season", "The Meme Dealer Saga", "Sticker Spam, Bc Arc", "Zero Original Thoughts Phase"],
+      "mild": ["The Meme Era", "Reels Season", "The Sticker Saga", "Meme Dealer Arc", "Content Overload Phase"]
+    },
+    "gaali": {
+      "savage": ["The Gaali Renaissance", "Bhenchod Season", "The Maa-Behen Arc", "Mummy Would Cry Era", "Full Chutiyapa Saga"],
+      "mild": ["The Bleep Era", "Swear Jar Season", "The Uncensored Arc", "Parental Advisory Phase", "Sanitizer Needed Chapter"]
+    },
+    "laughs": {
+      "savage": ["The Hahahaha Era", "Pet Phat Gaya Season", "Hyena Mode Arc", "Laughing At Nothing Phase", "The Pity-Laugh Saga"],
+      "mild": ["The LOL Era", "Laugh Track Season", "The Hahaha Arc", "Comedy Club Phase", "Dying Of Laughter Chapter"]
+    }
+  },
+  "withWord": {
+    "savage": [
+      "The {word} Era",
+      "{word} Ki Maa Ki Season",
+      "The Great {word} Saga",
+      "{word}, {word}, {word}, Bc",
+      "Peak {word} Chutiyapa Arc",
+      "Shut Up About {word} Season",
+      "The {word} Obsession Phase"
+    ],
+    "mild": [
+      "The {word} Era",
+      "{word} Season",
+      "The Great {word} Saga",
+      "Peak {word} Arc",
+      "Everything Was {word} Phase",
+      "The {word} Chapter",
+      "All Roads Led To {word}"
+    ]
+  }
+}

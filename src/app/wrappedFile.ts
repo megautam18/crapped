@@ -7,7 +7,8 @@
  *  - member ids are replaced by opaque ids (m0, m1, ...) everywhere they are referenced, because
  *    an unsaved contact's id is their raw phone number (display names are already masked);
  *  - AiInput (sampled message text) is never included, only AiResults;
- *  - first-message text is blanked unless "Show message text" was on;
+ *  - first-message text is blanked unless "Show message text" was on, and even then only the
+ *    snippet the intro card shows is kept (firstTextSnippet, about 70 characters);
  *  - "which one is you" is not included: every friend picks themselves.
  *
  * Import is a trust boundary (anyone can craft a file): size cap, format + version check and a
@@ -19,10 +20,14 @@ import type {
   AiResults,
   Award,
   Count,
+  Era,
+  EraTrait,
   GroupStats,
   MediaType,
   MemberAi,
   MemberStats,
+  Moment,
+  MomentKind,
   RoastLevel,
   SongPick,
   Streak,
@@ -34,7 +39,9 @@ import type {
   VibeMix,
   WrappedStats,
 } from '../types';
-import { VIBE_IDS } from '../types';
+import { GROUP_MOMENT_KINDS, MEMBER_MOMENT_KINDS, VIBE_IDS } from '../types';
+import { looksLikePhoneNumber, slugify } from '../share/filename';
+import { FIRST_TEXT_MAX, FIRST_TEXT_MAX_UNITS, firstTextSnippet, graphemes } from '../ui/snippet';
 import type { ChatMeta } from './protocol';
 
 export const WRAPPED_FORMAT = 'chat-wrapped-2026';
@@ -42,7 +49,11 @@ export const WRAPPED_VERSION = 1;
 /** Real files are tens of KB; anything bigger is not ours. */
 export const WRAPPED_MAX_BYTES = 2_000_000;
 const SPOTIFY_SEARCH = 'https://open.spotify.com/search/';
-const FIRST_TEXT_MAX = 5000;
+const MAX_ERAS = 4;
+const MAX_MOMENTS = 12;
+const MAX_MOMENT_MEMBERS = 50;
+const ERA_WORD_MAX = 40;
+const ERA_EMOJI_MAX = 16;
 
 export interface WrappedFile {
   meta: ChatMeta;
@@ -73,13 +84,37 @@ export function serializeWrapped(w: WrappedFile): string {
   const count = (c: Count | null): Count | null => (c ? { value: id(c.value), count: c.count } : null);
   const award = (a: Award | null): Award | null => (a ? { ...a, memberId: id(a.memberId) } : null);
   const song = (s: SongPick | null): SongPick | null => (s ? { ...s } : null);
+  // Eras and moments are newer and optional. Anything the importer would reject (a reference to
+  // someone outside the member list, an over-long word, too many entries) is trimmed here rather
+  // than failing the save.
+  const eraOut = (e: Era): Era => ({
+    ...e,
+    traits: e.traits.length ? e.traits.slice(0, 3) : [e.trait],
+    topWord: e.topWord !== null && e.topWord.length <= ERA_WORD_MAX ? e.topWord : null,
+    topEmoji: e.topEmoji !== null && e.topEmoji.length <= ERA_EMOJI_MAX ? e.topEmoji : null,
+    topMemberId: e.topMemberId !== null && ids.has(e.topMemberId) ? id(e.topMemberId) : null,
+  });
+  const momentOut = (m: Moment): Moment => ({
+    ...m,
+    memberIds: m.memberIds
+      .filter((v) => ids.has(v))
+      .slice(0, MAX_MOMENT_MEMBERS)
+      .map(id),
+  });
+  const erasOut = (list: Era[] | undefined) => list?.slice(0, MAX_ERAS).map(eraOut);
+  const momentsOut = (list: Moment[] | undefined) => list?.slice(0, MAX_MOMENTS).map(momentOut);
 
   const members: MemberStats[] = w.stats.members.map((m) => ({
     ...m,
     id: id(m.id),
     mentions: { ...m.mentions, topTarget: count(m.mentions.topTarget) },
     repliesMostTo: count(m.repliesMostTo),
-    firstMessage: m.firstMessage ? { ...m.firstMessage, text: w.showText ? m.firstMessage.text.slice(0, FIRST_TEXT_MAX) : '' } : null,
+    // exactly the quote the intro card shows, and only when "Show message text" was on
+    firstMessage: m.firstMessage
+      ? { ...m.firstMessage, text: w.showText && m.firstMessage.kind === 'text' ? firstTextSnippet(m.firstMessage.text) : '' }
+      : null,
+    eras: erasOut(m.eras),
+    moments: momentsOut(m.moments),
   }));
   const g = w.stats.group;
   const awards = Object.fromEntries(Object.entries(g.awards).map(([k, a]) => [k, award(a)])) as GroupStats['awards'];
@@ -88,6 +123,8 @@ export function serializeWrapped(w: WrappedFile): string {
     leaderboard: g.leaderboard.map((l) => ({ ...l, memberId: id(l.memberId) })),
     awards,
     topDuo: g.topDuo ? { ...g.topDuo, a: id(g.topDuo.a), b: id(g.topDuo.b) } : null,
+    eras: erasOut(g.eras),
+    moments: momentsOut(g.moments),
   };
   const titles: Record<string, TitleAssignment> = {};
   for (const [k, t] of Object.entries(w.stats.titles)) titles[id(k)] = { ...t, memberId: id(t.memberId) };
@@ -116,14 +153,18 @@ export function serializeWrapped(w: WrappedFile): string {
   return JSON.stringify(out);
 }
 
-/** File name like "wrapped-2026-chai-and-chaos.json" (ASCII only). */
+/**
+ * File name like "wrapped-2026-chai-and-chaos.json" (ASCII only, the share-card slug rules).
+ * No digits of an unsaved number ever reach it: a DM title "Aarav & +91 90\u{2022}\u{2022}\u{2022}234" where
+ * either name looks like a phone number becomes "dm", and any other title containing one drops
+ * the name ("wrapped-2026.json").
+ */
 export function wrappedFileName(title: string, year: number): string {
-  const slug = title
-    .toLowerCase()
-    .replace(/&/g, ' and ')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40);
+  const parts = title
+    .split('&')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const slug = parts.some(looksLikePhoneNumber) ? (parts.length === 2 ? 'dm' : '') : slugify(title, 40);
   return `wrapped-${year}${slug ? `-${slug}` : ''}.json`;
 }
 
@@ -141,6 +182,10 @@ const num =
   (min = -Infinity, max = Infinity): V<number> =>
   (x, p) =>
     typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max ? x : fail(p);
+const int =
+  (min: number, max: number): V<number> =>
+  (x, p) =>
+    typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max ? x : fail(p);
 const count0 = num(0, 1e9);
 const share = num(0, 1);
 const ts = num(-1e14, 1e14);
@@ -157,22 +202,33 @@ const nullable =
   <T>(v: V<T>): V<T | null> =>
   (x, p) =>
     x === null ? null : v(x, p);
+/** A key older files may lack: absent stays absent. */
+const optional =
+  <T>(v: V<T>): V<T | undefined> =>
+  (x, p) =>
+    x === undefined ? undefined : v(x, p);
 const arr =
-  <T>(v: V<T>, max: number, exact?: number): V<T[]> =>
+  <T>(v: V<T>, max: number, exact?: number, min = 0): V<T[]> =>
   (x, p) => {
-    if (!Array.isArray(x) || x.length > max || (exact !== undefined && x.length !== exact)) fail(p);
+    if (!Array.isArray(x) || x.length > max || x.length < min || (exact !== undefined && x.length !== exact)) fail(p);
     return x.map((e, i) => v(e, `${p}[${i}]`));
   };
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
-/** Every key of T must be present and valid; unknown keys reject the file. */
+/**
+ * Every key of T must be listed and valid (optional keys through `optional`, and an absent
+ * optional key stays absent); unknown keys reject the file.
+ */
 const obj =
-  <T>(shape: { [K in keyof T]-?: V<T[K]> }): V<T> =>
+  <T>(shape: { [K in keyof Required<T>]: V<T[K]> }): V<T> =>
   (x, p) => {
     if (!isObj(x)) fail(p);
     const keys = Object.keys(shape) as (keyof T & string)[];
     for (const k of Object.keys(x)) if (!(k in shape)) fail(`${p}.${k}`);
     const out = {} as T;
-    for (const k of keys) out[k] = shape[k](x[k], `${p}.${k}`);
+    for (const k of keys) {
+      const v = shape[k](x[k], `${p}.${k}`);
+      if (v !== undefined) out[k] = v;
+    }
     return out;
   };
 /** Record with keys from `keyV` (all optional) and values from `v`. */
@@ -197,6 +253,41 @@ const TITLE_IDS: readonly TitleId[] = [
 ];
 
 const countOf = (valueV: V<string>): V<Count> => obj<Count>({ value: valueV, count: count0 });
+/** The intro card's first-message snippet (see ui/snippet.ts): at most FIRST_TEXT_MAX graphemes. */
+const snippetText: V<string> = (x, p) =>
+  typeof x === 'string' && x.length <= FIRST_TEXT_MAX_UNITS && graphemes(x).length <= FIRST_TEXT_MAX ? x : fail(p);
+
+const ERA_TRAITS: readonly EraTrait[] = [...VIBE_IDS, 'night', 'quiet', 'busy', 'memes', 'gaali', 'laughs'];
+const MOMENT_KINDS: readonly MomentKind[] = [...new Set([...GROUP_MOMENT_KINDS, ...MEMBER_MOMENT_KINDS])];
+const eraTrait = oneOf(ERA_TRAITS);
+const era = obj<Era>({
+  start: day,
+  end: day,
+  messages: int(0, 1e9),
+  perDay: count0,
+  share,
+  trait: eraTrait,
+  traits: arr(eraTrait, 3, undefined, 1),
+  topWord: nullable(str(ERA_WORD_MAX)),
+  topEmoji: nullable(str(ERA_EMOJI_MAX)),
+  peakHour: int(0, 23),
+  topMemberId: nullable(memberId),
+});
+const momentShape = obj<Moment>({
+  kind: oneOf(MOMENT_KINDS),
+  start: ts,
+  end: ts,
+  value: num(0),
+  extra: num(0),
+  memberIds: arr(memberId, MAX_MOMENT_MEMBERS),
+});
+const moment: V<Moment> = (x, p) => {
+  const m = momentShape(x, p);
+  if (m.end < m.start) fail(`${p}.end`);
+  return m;
+};
+const eras = optional(arr(era, MAX_ERAS));
+const moments = optional(arr(moment, MAX_MOMENTS));
 const words = arr(countOf(str(80)), 20);
 const byType = rec(oneOf(MEDIA_TYPES), count0, MEDIA_TYPES.length);
 
@@ -248,8 +339,10 @@ const member = obj<MemberStats>({
   edited: count0,
   mentions: obj({ made: count0, received: count0, topTarget: nullable(countOf(memberId)) }),
   repliesMostTo: nullable(countOf(memberId)),
-  firstMessage: nullable(obj({ ts, text: str(FIRST_TEXT_MAX), kind: oneOf(['text', 'media', 'deleted'] as const) })),
+  firstMessage: nullable(obj({ ts, text: snippetText, kind: oneOf(['text', 'media', 'deleted'] as const) })),
   style,
+  eras,
+  moments,
 });
 
 const award = nullable(obj<Award>({ memberId, name, value: num(0, 1e12) }));
@@ -288,6 +381,8 @@ const group = obj<GroupStats>({
     tagger: award,
   }),
   topDuo: nullable(obj({ a: memberId, b: memberId, aName: name, bName: name, score: num(0, 1e12) })),
+  eras,
+  moments,
 });
 
 const roastVars = rec(oneOf(['name', 'n', 'pct', 't', 'rank', 'total', 'group'] as const), str(160), 7);
@@ -375,10 +470,16 @@ export function parseWrapped(text: string): WrappedFile {
   const known = new Set(f.stats.members.map((m) => m.id));
   if (known.size !== f.stats.members.length) fail('members');
   const ref = (v: string, p: string) => (known.has(v) ? v : fail(p));
+  const refEras = (list: Era[] | undefined, p: string) => list?.forEach((e) => e.topMemberId !== null && ref(e.topMemberId, p));
+  const refMoments = (list: Moment[] | undefined, p: string) => list?.forEach((m) => m.memberIds.forEach((v) => ref(v, p)));
   f.stats.members.forEach((m, i) => {
     if (m.repliesMostTo) ref(m.repliesMostTo.value, `members[${i}].repliesMostTo`);
     if (m.mentions.topTarget) ref(m.mentions.topTarget.value, `members[${i}].mentions`);
+    refEras(m.eras, `members[${i}].eras`);
+    refMoments(m.moments, `members[${i}].moments`);
   });
+  refEras(f.stats.group.eras, 'group.eras');
+  refMoments(f.stats.group.moments, 'group.moments');
   f.stats.group.leaderboard.forEach((l) => ref(l.memberId, 'leaderboard'));
   for (const a of Object.values(f.stats.group.awards)) if (a) ref(a.memberId, 'awards');
   if (f.stats.group.topDuo) (ref(f.stats.group.topDuo.a, 'topDuo'), ref(f.stats.group.topDuo.b, 'topDuo'));

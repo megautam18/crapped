@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "moments": {
+    "peak-hour": {
+      "savage": [
+        { "headline": "{n} messages in one hour.", "sub": "{date}, {time}. {names} went at it like rabbits. Thumbs only, sadly." },
+        { "headline": "{date}, {time}. Full bawaal.", "sub": "{n} messages in 60 minutes from {extra} people. Kisi ka koi kaam nahi tha, bc." },
+        { "headline": "{n} messages. One hour. Zero jobs.", "sub": "{names} led the charge on {date}. HR would like a word." },
+        { "headline": "{time} on {date}: peak chutiyapa.", "sub": "{n} messages in an hour. Never this busy, never this useless." }
+      ],
+      "mild": [
+        { "headline": "{n} messages in one hour.", "sub": "{date}, {time}. Led by {names}, the notifications never stopped." },
+        { "headline": "{date}, {time}. Everyone showed up.", "sub": "{n} messages in 60 minutes from {extra} people. Phones were hot." },
+        { "headline": "Peak hour: {time}, {date}.", "sub": "{n} messages in an hour. {names} started it and nobody could stop." },
+        { "headline": "{n} messages. Sixty minutes.", "sub": "That was {date}. It has not been this loud in {group} since." }
+      ]
+    },
+    "peak-day": {
+      "savage": [
+        { "headline": "{date}. {n} messages. Why?", "sub": "{names} ran the show. Nothing else got done that day, bc." },
+        { "headline": "{n} messages on {date}.", "sub": "Most action anyone in {group} got all year." },
+        { "headline": "{date}: the day it all kicked off.", "sub": "{n} messages. {names} typed like it was a paid job. It isn't. They don't have one." },
+        { "headline": "{n} messages. One day. Zero chill.", "sub": "{date} will be remembered. Mostly by {names}'s boss, wondering where they were." }
+      ],
+      "mild": [
+        { "headline": "{date}. {n} messages.", "sub": "The busiest day of the year. {names} did most of the talking." },
+        { "headline": "{n} messages on {date}.", "sub": "Whatever happened that day, everyone in {group} had something to say." },
+        { "headline": "{date}: the loudest day.", "sub": "{n} messages in a single day. {names} led the charge." },
+        { "headline": "One day. {n} messages.", "sub": "{date} was the day nobody in {group} stopped talking." }
+      ]
+    },
+    "longest-silence": {
+      "savage": [
+        { "headline": "{n} hours of silence.", "sub": "Starting {date}, nobody said a word. Honestly, {group} has never been better." },
+        { "headline": "{date}: silence for {n} hours.", "sub": "Not one message. Sab mar gaye the ya bas kisi ko farak nahi padta?" },
+        { "headline": "{n} hours. Not a peep.", "sub": "From {date}, total silence. Even the dirty jokes ran out." },
+        { "headline": "Dead for {n} hours.", "sub": "{date} onwards: zero messages. Bhagwan bhi bore ho gaye wait karte karte." }
+      ],
+      "mild": [
+        { "headline": "{n} hours of silence.", "sub": "Starting {date}, nobody said a word. Peaceful, honestly." },
+        { "headline": "{date}: everything went quiet.", "sub": "{n} hours without a single message. Everyone was touching grass, apparently." },
+        { "headline": "{n} hours. Not a peep.", "sub": "From {date}, total radio silence. Then someone finally caved." },
+        { "headline": "The great {n}-hour pause.", "sub": "It began on {date}. Nobody knows who blinked first." }
+      ]
+    },
+    "full-house": {
+      "savage": [
+        { "headline": "{date}: all {n} of you showed up.", "sub": "Rare full attendance. Took a crisis, a party or free food, as usual, bc." },
+        { "headline": "{n} people, one day.", "sub": "On {date} even the lurkers typed. Kisi ne paise ki baat ki thi kya?" },
+        { "headline": "Full house on {date}.", "sub": "{n} people spoke in one day. The ghosts rose from the dead just to be annoying." },
+        { "headline": "{n} senders. Same day. Miracle.", "sub": "{date}. Even the read-but-never-reply crowd typed. Shocking. Disgusting. Proud." }
+      ],
+      "mild": [
+        { "headline": "{date}: {n} people showed up.", "sub": "A rare day when everyone had something to say." },
+        { "headline": "Full house on {date}.", "sub": "{n} different people sent messages in one day. Even the lurkers." },
+        { "headline": "{n} voices, one day.", "sub": "On {date}, {group} had full attendance. Mark it on the calendar." },
+        { "headline": "Everybody was here.", "sub": "{date}: {n} people in one day. The ghosts came back for this one." }
+      ]
+    },
+    "night-summit": {
+      "savage": [
+        { "headline": "{date}, {time}. Nobody slept.", "sub": "{n} messages between midnight and 5am. {names}, therapy is cheaper than this." },
+        { "headline": "{n} messages after midnight.", "sub": "{date}. Who was up doing God knows what? {names}. Mostly typing, sadly." },
+        { "headline": "The {date} midnight summit.", "sub": "{extra} people, {n} messages, zero sleep. Subah sab zombie the, bc." },
+        { "headline": "{time}: still going.", "sub": "{n} late-night messages on {date}. Itni raat ko sirf chor, chowkidar aur {names} jaagte hain." }
+      ],
+      "mild": [
+        { "headline": "{date}, {time}. Nobody slept.", "sub": "{n} messages between midnight and 5am. {names} kept it going." },
+        { "headline": "{n} messages after midnight.", "sub": "On {date}, {extra} people decided sleep was optional." },
+        { "headline": "The {date} night summit.", "sub": "{n} messages before sunrise. Breakfast must have been rough." },
+        { "headline": "{time} and still typing.", "sub": "{n} late-night messages on {date}. {names}, go to bed." }
+      ]
+    },
+    "opener": {
+      "savage": [
+        { "headline": "{date}, {time}: {names} went first.", "sub": "First message of the year. No life plans, just vibes and a WhatsApp habit." },
+        { "headline": "First word of the year: {names}.", "sub": "{date}, {time}. Naya saal, wahi purana berozgaar." },
+        { "headline": "{names} couldn't wait.", "sub": "Opened the year in {group} on {date} at {time}. Desperate? Bilkul." },
+        { "headline": "{date}. {names} broke the seal.", "sub": "Before anyone else was even awake, the year's first message was out. Get a hobby, bc." }
+      ],
+      "mild": [
+        { "headline": "{date}, {time}: {names} went first.", "sub": "The first message of the year. Someone had to." },
+        { "headline": "First word of the year: {names}.", "sub": "{date}, {time}. The year officially started in {group}." },
+        { "headline": "{names} went first.", "sub": "On {date} at {time}, the year's first message landed. Eager, much?" },
+        { "headline": "{date}. And so it began.", "sub": "{names} kicked off the year at {time}. Everyone else followed." }
+      ]
+    },
+    "my-peak-day": {
+      "savage": [
+        { "headline": "{date}. You sent {n} messages.", "sub": "Your biggest day of the year. Boss ko pata hai? Mummy ko pata hai?" },
+        { "headline": "{n} messages in one day.", "sub": "That was {date}, {name}. Kya hua tha? Breakup, bakchodi ya berozgaari?" },
+        { "headline": "{date}: {name} vs. the keyboard.", "sub": "{n} messages. The keyboard lost. So did your dignity." },
+        { "headline": "Your loudest day: {date}.", "sub": "{n} messages in 24 hours. That's not a hobby, that's a cry for help, bc." }
+      ],
+      "mild": [
+        { "headline": "{date}. You sent {n} messages.", "sub": "Your busiest day of the year. Clearly something big happened." },
+        { "headline": "{n} messages in one day.", "sub": "That was {date}, {name}. Your thumbs deserve a holiday." },
+        { "headline": "Your loudest day: {date}.", "sub": "{n} messages. You carried the whole conversation." },
+        { "headline": "{date}: {name} had a lot to say.", "sub": "{n} messages in a single day. Personal record." }
+      ]
+    },
+    "latest-night": {
+      "savage": [
+        { "headline": "{time}. That was you.", "sub": "On {date}, {name} was still awake and texting. Us waqt kya chal raha tha? Don't answer." },
+        { "headline": "Latest message: {time}.", "sub": "{date}. Normal people were asleep. You were in {group}. Think about that." },
+        { "headline": "{date}, {time}. Go to sleep.", "sub": "Nothing good happens at {time}. Except, apparently, your typing." },
+        { "headline": "{time} on {date}.", "sub": "Even the chowkidar had logged off. {name} had not, bc." }
+      ],
+      "mild": [
+        { "headline": "{time}. That was you.", "sub": "On {date}, {name} was still awake and texting." },
+        { "headline": "Latest message: {time}.", "sub": "{date}. Everyone else in {group} was asleep. You weren't." },
+        { "headline": "{date}, {time}. Go to sleep.", "sub": "Your latest message of the year. The moon was your only witness." },
+        { "headline": "Still up at {time}.", "sub": "{date}. Your pillow filed a complaint." }
+      ]
+    },
+    "longest-absence": {
+      "savage": [
+        { "headline": "{n} days. Gone.", "sub": "From {date}, {name} vanished while {extra} messages went by. Nobody filed a missing report." },
+        { "headline": "{date}: {name} disappeared.", "sub": "{n} days, {extra} messages missed. Kisi ko pata bhi nahi chala, bc." },
+        { "headline": "Missing for {n} days.", "sub": "{extra} messages happened without you, and {group} barely noticed. Ouch." },
+        { "headline": "{n} days off the grid.", "sub": "Starting {date}. Jail? New situationship? Ya bas attitude?" }
+      ],
+      "mild": [
+        { "headline": "{n} days. Gone.", "sub": "From {date}, {name} went quiet while {extra} messages went by." },
+        { "headline": "{date}: {name} disappeared.", "sub": "{n} days away. You missed {extra} messages. Catch up soon." },
+        { "headline": "Missing for {n} days.", "sub": "{extra} messages happened without you. We noticed. Eventually." },
+        { "headline": "{n} days off the grid.", "sub": "Starting {date}. Hopefully it was a good holiday." }
+      ]
+    },
+    "longest-monologue": {
+      "savage": [
+        { "headline": "{n} messages in a row.", "sub": "{date}, {time}. Nobody replied. {name} kept going anyway. Full stops exist, bc." },
+        { "headline": "{date}: the {n}-message monologue.", "sub": "Ek hi message mein likh dete toh kya bigad jaata? Everyone's notifications died instead." },
+        { "headline": "{name}, uninterrupted, x{n}.", "sub": "On {date}. That's not a chat, that's a podcast nobody subscribed to." },
+        { "headline": "{n} back-to-back messages.", "sub": "{date}. Talking to yourself is a sign of something, {name}. Bas pata nahi kis cheez ka." }
+      ],
+      "mild": [
+        { "headline": "{n} messages in a row.", "sub": "{date}, {time}. {name} had a lot to say and nobody could interrupt." },
+        { "headline": "{date}: the {n}-message monologue.", "sub": "One thought, {n} messages. The Enter key needs a rest." },
+        { "headline": "{n} back-to-back messages.", "sub": "On {date}, {name} held the floor. The whole floor." },
+        { "headline": "Solo show: {n} messages.", "sub": "{date}, {time}. A one-person conversation, start to finish." }
+      ]
+    },
+    "streak": {
+      "savage": [
+        { "headline": "{n} days in a row.", "sub": "From {date}, {name} didn't miss a single day. Gym streak: 0. Chat streak: {n}." },
+        { "headline": "{n}-day streak.", "sub": "Started {date}. Itni consistency padhai mein hoti toh aaj IAS officer ban jaate, bc." },
+        { "headline": "{n} days. Not one off.", "sub": "Since {date}, every single day in {group}. Touch grass. Or anything, really." },
+        { "headline": "{n} straight days of yapping.", "sub": "Starting {date}. Commitment like this, and still single. Tragic." }
+      ],
+      "mild": [
+        { "headline": "{n} days in a row.", "sub": "From {date}, {name} showed up every single day." },
+        { "headline": "{n}-day streak.", "sub": "Started {date}. Snapchat streaks could never." },
+        { "headline": "{n} days. Not one off.", "sub": "Since {date}, you were in {group} every day. Dedication." },
+        { "headline": "{n} straight days.", "sub": "Starting {date}. Most loyal member of the year, easily." }
+      ]
+    }
+  }
+}

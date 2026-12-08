@@ -1,6 +1,6 @@
 import type { WrappedStats } from '../../types';
 import { formatNumber, ordinal, shortName } from '../format';
-import { Field } from '../shader/Field';
+import { Field, FieldStill } from '../shader/Field';
 import { AnimatePresence, motion } from 'framer-motion';
 import { SKIN_IDS, paletteFor, resolveSkin, type Skin, type SkinId } from '../skins';
 import { ThemeToggle } from './ThemeToggle';
@@ -179,7 +179,8 @@ export function Picker({ title, stats, skin, onSkin, muted, onMute, night, onNig
                       transition={{ delay: i * 0.06 }}
                       className={`relative aspect-[3/4] overflow-hidden rounded-2xl text-left ring-2 ${id === skin ? 'ring-fg' : 'ring-transparent'}`}
                     >
-                      <Field className="absolute inset-0 h-full w-full" mode={k.mode} bg={p.bg ?? k.bg} stops={p.stops} mask={[0.6, 0.45]} strength={1} pitch={k.pitch} logicalWidth={140} seed={2} />
+                      {/* a painted still, not a live shader: the play tiles are the only live contexts here */}
+                      <FieldStill className="absolute inset-0 h-full w-full" mode={k.mode} bg={p.bg ?? k.bg} stops={p.stops} mask={[0.6, 0.45]} strength={1} pitch={k.pitch} logicalWidth={140} seed={2} />
                       <div data-skin={id} className="absolute inset-x-0 bottom-0 p-2" style={{ color: k.ink }}>
                         <div className="display truncate text-[15px] lg:text-[19px]">{k.name.replace(' Night', '')}</div>
                         {!k.night && !night ? <div className="mono text-[7px] tracking-[0.12em] uppercase opacity-70">Dark only</div> : null}

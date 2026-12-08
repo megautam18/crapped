@@ -27,6 +27,11 @@ export interface RunAiOptions {
   signal?: AbortSignal;
   /** Fail over to the rules results when the worker is silent this long. Default 90 s. */
   stallTimeoutMs?: number;
+  /**
+   * Rules results already computed for this input (the pipeline worker sends them as
+   * BuildResult.rulesAi). Saves recomputing them on the main thread; computed here only if absent.
+   */
+  fallback?: AiResults;
 }
 
 export interface RunAiDeps {
@@ -74,7 +79,7 @@ export function mergeWithFallback(model: unknown, fallback: AiResults, input: Ai
 }
 
 export function runAiWith(deps: RunAiDeps, input: AiInput, opts: RunAiOptions): Promise<AiResults> {
-  const fallback = safeRulesAi(input, deps.content);
+  const fallback = opts.fallback ?? safeRulesAi(input, deps.content);
   const emit = (s: AiStatus) => {
     try {
       opts.onStatus(s);

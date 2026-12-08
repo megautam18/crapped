@@ -233,6 +233,106 @@ export interface MemberStats {
   /** First message of the year by this member (text may be '' for media). */
   firstMessage: { ts: number; text: string; kind: MessageKind } | null;
   style: StyleVector;
+  /** This member's year in eras; empty when there isn't enough history (see Era). Optional: older saved files lack it. */
+  eras?: Era[];
+  /** This member's dated moments (MEMBER_MOMENT_KINDS). Optional: older saved files lack it. */
+  moments?: Moment[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Eras and moments ("your year in eras", "moments, not metrics")      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * What defines an era. VibeIds come from keyword/emoji matches against src/data/vibes.json
+ * (rules only, no AI); the rest from activity:
+ *   night = high 00:00-05:00 share, quiet = low volume, busy = volume spike,
+ *   memes = high media share, gaali = high swear rate, laughs = high laughter rate.
+ */
+export type EraTrait = VibeId | 'night' | 'quiet' | 'busy' | 'memes' | 'gaali' | 'laughs';
+
+/**
+ * A contiguous phase of the year with its own character (like Wrapped's music evolution).
+ * The year is split into 2-4 eras at the points where the chat's behaviour shifts most.
+ */
+export interface Era {
+  start: string; // 'YYYY-MM-DD'
+  end: string; // 'YYYY-MM-DD'
+  messages: number;
+  /** Messages per day within the era. */
+  perDay: number;
+  /** Share of the year's messages (group) or of the member's messages (member), 0-1. */
+  share: number;
+  /** Dominant trait, what the era is named after. */
+  trait: EraTrait;
+  /** Top 2-3 traits, strongest first (traits[0] === trait). */
+  traits: EraTrait[];
+  /** Most distinctive word of this era compared with the rest of the year (no stopwords or swears), or null. */
+  topWord: string | null;
+  topEmoji: string | null;
+  peakHour: number;
+  /** Group eras: who sent the most in this era. Member eras: null. */
+  topMemberId: string | null;
+}
+
+/**
+ * Dated events that replace plain metric cards. No message text, only times, counts and who.
+ * `value` meaning per kind:
+ *   group:  peak-hour (messages in the busiest 60-minute window), peak-day (messages that day),
+ *           longest-silence (hours of group silence), full-house (distinct senders in one day),
+ *           night-summit (messages in the biggest 00:00-05:00 session), opener (0: who opened the year)
+ *   member: my-peak-day (messages that day), latest-night (minutes after midnight of the latest
+ *           00:00-05:00 message), longest-absence (days without a message while the group kept going),
+ *           longest-monologue (messages in the longest burst), streak (days)
+ */
+export type MomentKind =
+  | 'peak-hour'
+  | 'peak-day'
+  | 'longest-silence'
+  | 'full-house'
+  | 'night-summit'
+  | 'opener'
+  | 'my-peak-day'
+  | 'latest-night'
+  | 'longest-absence'
+  | 'longest-monologue'
+  | 'streak';
+
+export const GROUP_MOMENT_KINDS: MomentKind[] = ['peak-hour', 'peak-day', 'longest-silence', 'full-house', 'night-summit', 'opener'];
+export const MEMBER_MOMENT_KINDS: MomentKind[] = ['my-peak-day', 'latest-night', 'longest-absence', 'longest-monologue', 'streak'];
+
+export interface Moment {
+  kind: MomentKind;
+  /** Floating ts (see TIME CONVENTION). */
+  start: number;
+  /** End of the span for silence/absence/monologue/streak/session moments; otherwise === start. */
+  end: number;
+  value: number;
+  /** Secondary number where useful: group messages missed during an absence, senders in a session/window. 0 otherwise. */
+  extra: number;
+  /** Members involved: the top sender(s) of the window, the participants, or the member themself. */
+  memberIds: string[];
+}
+
+/**
+ * Shape of src/data/eras.json: era names. Placeholders: {word} (Era.topWord, only in withWord),
+ * {month} (start month name), {name} (member display name, member eras only).
+ */
+export interface ErasFile {
+  version: 1;
+  traits: Record<EraTrait, Record<RoastLevel, string[]>>;
+  /** Used when the era has a topWord, e.g. "The {word} Era". */
+  withWord: Record<RoastLevel, string[]>;
+}
+
+/**
+ * Shape of src/data/moments.json: headline + subline per moment kind. Placeholders:
+ * {date} ("14 Feb"), {time} ("2:47am"), {n} (Moment.value formatted), {extra}, {days}, {hours},
+ * {name} (member), {names} (people involved, "Asha and Rohan"), {group} (chat title or "the group"/"the chat").
+ */
+export interface MomentsFile {
+  version: 1;
+  moments: Record<MomentKind, Record<RoastLevel, { headline: string; sub: string }[]>>;
 }
 
 export interface Award {
@@ -278,6 +378,10 @@ export interface GroupStats {
   };
   /** Pair with the most back-and-forth (replies after each other + mentions). */
   topDuo: { a: string; b: string; aName: string; bName: string; score: number } | null;
+  /** The group's year in 2-4 eras (empty when the range is too short). Optional: older saved files lack it. */
+  eras?: Era[];
+  /** Group moments (GROUP_MOMENT_KINDS); a kind is omitted when it doesn't apply. Optional: older saved files lack it. */
+  moments?: Moment[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -388,6 +492,8 @@ export interface VibeDef {
   label: string;
   emoji: string;
   description: string; // one line, for the vibe card
+  /** Savage-mode wording for the vibe card (crude); label/description are used in Mild and when this is missing. */
+  savage?: { label: string; description: string };
   examples: string[]; // 10-20 example chat messages (English, Hindi, Hinglish) used as embedding anchors
   keywords: string[]; // lowercase words/phrases for the rule-based fallback
   emojis: string[]; // emojis that signal this vibe in the fallback

@@ -28,7 +28,12 @@ function errorText(err: unknown): string {
   return raw.slice(0, 300);
 }
 
-/** Refuses anything that is not same-origin (defence in depth on top of the CSP). */
+/**
+ * Refuses anything that is not same-origin. A <meta> CSP does not apply to workers, so this is the
+ * only guard wherever the header CSP is missing (`npm run dev`, or a host that does not send the
+ * headers from dist/vercel.json). Where the headers are sent, `connect-src 'self'` blocks the same
+ * requests too (see vite.config.ts).
+ */
 const sameOriginFetch: typeof fetch = (input, init) => {
   const href = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   const url = new URL(href, self.location.href);

@@ -30,14 +30,26 @@ export function inc<K>(map: Map<K, number>, key: K, by = 1): void {
  * `accept` filters keys (e.g. stopwords) without building an intermediate array.
  */
 export function topK(map: ReadonlyMap<string, number>, k: number, accept?: (key: string) => boolean): Count[] {
+  return topKBy(map, k, (s) => s, accept);
+}
+
+/** topK for maps keyed by something else (e.g. interned token ids); `keyOf` gives the display value. */
+export function topKBy<K>(
+  map: ReadonlyMap<K, number>,
+  k: number,
+  keyOf: (key: K) => string,
+  accept?: (key: K) => boolean,
+): Count[] {
   const top: Count[] = [];
   if (k <= 0) return top;
-  for (const [value, count] of map) {
+  for (const [key, count] of map) {
     if (count <= 0) continue;
-    if (accept && !accept(value)) continue;
+    if (top.length === k && count < top[k - 1]!.count) continue;
+    if (accept && !accept(key)) continue;
+    const value = keyOf(key);
     if (top.length === k) {
       const last = top[k - 1]!;
-      if (count < last.count || (count === last.count && value > last.value)) continue;
+      if (count === last.count && value > last.value) continue;
     }
     // insertion into the small sorted array
     let i = top.length;

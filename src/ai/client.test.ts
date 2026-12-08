@@ -45,6 +45,20 @@ afterEach(() => {
 });
 
 describe('runAi client', () => {
+  it('uses the precomputed rules results as the fallback instead of recomputing (H1)', async () => {
+    const worker = new FakeWorker();
+    const input = hinglishGroup();
+    const pre = computeRulesAi(input, CONTENT);
+    const ctrl = new AbortController();
+    const promise = runAiWith({ content: CONTENT, createWorker: () => worker }, input, {
+      onStatus: () => {},
+      signal: ctrl.signal,
+      fallback: pre,
+    });
+    ctrl.abort();
+    expect(await promise).toBe(pre);
+  });
+
   it('sends the input + content and reports downloading -> running -> done', async () => {
     const { worker, statuses, promise } = setup();
     expect(worker.posted).toHaveLength(1);

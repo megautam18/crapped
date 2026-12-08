@@ -257,6 +257,23 @@ export function toMatchPct(score: number): TextTwin['matchPct'] {
 /* Assignment                                                          */
 /* ------------------------------------------------------------------ */
 
+/** Indices of the k best finite scores in a row, best first (ties: lower index first). */
+export function topColumns(row: readonly number[], k: number): number[] {
+  const best: number[] = [];
+  if (k <= 0) return best;
+  for (let c = 0; c < row.length; c++) {
+    const s = row[c] as number;
+    if (!Number.isFinite(s)) continue;
+    // Full and not strictly better than the current k-th: a tie loses to its lower index.
+    if (best.length === k && s <= (row[best[k - 1] as number] as number)) continue;
+    let i = best.length;
+    while (i > 0 && (row[best[i - 1] as number] as number) < s) i--;
+    best.splice(i, 0, c);
+    if (best.length > k) best.pop();
+  }
+  return best;
+}
+
 /**
  * Greedy unique assignment: rows (members) get columns (songs) strongest-score-first,
  * each column used at most once. Ties break by row then column index.
@@ -268,12 +285,13 @@ export function greedyUniqueAssign(
   opts: { allowReuse?: boolean } = {},
 ): (number | null)[] {
   const allowReuse = opts.allowReuse ?? true;
+  // A row's unique pick is always among its `rows` best columns (other rows take at most rows-1
+  // columns first), so only those pairs are sorted: same result, and the cost no longer grows
+  // with rows x catalogue size.
   const pairs: { r: number; c: number; s: number }[] = [];
-  scores.forEach((row, r) =>
-    row.forEach((s, c) => {
-      if (Number.isFinite(s)) pairs.push({ r, c, s });
-    }),
-  );
+  scores.forEach((row, r) => {
+    for (const c of topColumns(row, scores.length)) pairs.push({ r, c, s: row[c] as number });
+  });
   pairs.sort((x, y) => y.s - x.s || x.r - y.r || x.c - y.c);
   const out: (number | null)[] = scores.map(() => null);
   const usedCols = new Set<number>();

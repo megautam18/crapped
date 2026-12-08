@@ -1,8 +1,10 @@
 /**
  * THE song module: every song access in the app goes through here.
- *  - Loader: loadSongCatalogue() reads every bundled song file (src/data/songs.json now,
- *    src/data/songs/*.json per-language files in phase 7), merges them and dedupes ids.
- *    Swapping the catalogue only touches this loader; the UI and worker protocol stay the same.
+ *  - Loader: loadSongCatalogue() reads the per-language catalogue files src/data/songs/<lang>.json
+ *    (built by scripts/songs/build.mjs), merges them and dedupes ids. The hand-picked songs with
+ *    vibe lines (scripts/songs/manual.json) are embedded in those files and already won every
+ *    duplicate at build time. Swapping the catalogue only touches this loader; the UI and worker
+ *    protocol stay the same.
  *  - Scorer: tag overlap (always), mood distance (song mood, or estimated from its tags),
  *    language and popularity; the model adds a semantic term only for songs with a vibe line.
  *  - Assignment: greedy unique within the group, one generated reason per pick.
@@ -98,10 +100,11 @@ export function mergeSongFiles(files: readonly unknown[]): SongDef[] {
 }
 
 /**
- * Bundled song files, loaded lazily as separate chunks (so a big phase-7 catalogue never
- * weighs on first paint). The starter list sorts first, so it wins duplicate ids.
+ * Per-language song files (en, hi, pa, ta, te), each loaded lazily as its own chunk so the
+ * catalogue never weighs on first paint. Ids are unique across files (the build guarantees it);
+ * if one ever repeats, the first file in sorted order wins.
  */
-const SONG_FILES = import.meta.glob<SongsFile>(['../data/songs.json', '../data/songs/*.json'], { import: 'default' });
+const SONG_FILES = import.meta.glob<SongsFile>('../data/songs/*.json', { import: 'default' });
 
 let cataloguePromise: Promise<SongDef[]> | null = null;
 
@@ -239,16 +242,19 @@ export function spotifySearchUrl(title: string, artist: string): string {
 
 /** Raw tag overlap: sum of profile tag weights the song carries, damped by the song's tag count. */
 export function tagOverlap(tags: TagWeights, song: SongDef): number {
-  if (song.tags.length === 0) return 0;
+  const list = song.tags;
+  if (list.length === 0) return 0;
   let s = 0;
-  for (const t of new Set(song.tags)) s += tags[t] ?? 0;
-  return s / Math.sqrt(song.tags.length);
+  // Each distinct tag once (no Set: this runs for every profile x catalogue song).
+  for (let i = 0; i < list.length; i++) if (list.indexOf(list[i] as SongTag) === i) s += tags[list[i] as SongTag] ?? 0;
+  return s / Math.sqrt(list.length);
 }
 
 /** Tag overlaps for every song, scaled so the best song for this profile is 1 (all 0 if none overlap). */
 export function normalizedTagScores(p: SongProfile, songs: readonly SongDef[]): number[] {
   const raw = songs.map((s) => tagOverlap(p.tags, s));
-  const max = Math.max(0, ...raw);
+  let max = 0;
+  for (const r of raw) if (r > max) max = r;
   return raw.map((r) => (max > 0 ? r / max : 0));
 }
 

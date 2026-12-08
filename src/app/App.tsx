@@ -3,7 +3,7 @@
  * Chat data lives only in this component's memory and the pipeline worker; nothing is persisted.
  */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { computeFallbackAi, modelNeedsConsent, runAi } from '../ai/client';
+import { modelNeedsConsent, runAi } from '../ai/client';
 import titlesJson from '../data/titles.json';
 import vibesJson from '../data/vibes.json';
 import type { AiStatus, DateOrder, RoastLevel, TitlesFile, VibesFile } from '../types';
@@ -16,7 +16,7 @@ import { Progress, Setup } from '../ui/screens/Setup';
 import { SKINS, resolveSkin, type SkinId } from '../ui/skins';
 import { Story } from '../ui/story/Story';
 import { isDm } from '../ui/story/duo';
-import { DM_CARDS, GROUP_CARDS, memberCards } from '../ui/story/registry';
+import { storyCards } from '../ui/story/registry';
 import type { StoryAi, StoryCtx } from '../ui/story/types';
 import { PipelineClient, asPipelineError } from './pipeline';
 import type { BuildResult, ParseSummary, PipelineStage } from './protocol';
@@ -131,7 +131,13 @@ export default function App() {
       setMeId(null);
       setRoastLevel(w.roastLevel);
       setShowText(w.showText);
-      setResult({ meta: w.meta, stats: w.stats, aiInput: { year: w.stats.year, members: [] }, timings: { mergeMs: 0, statsMs: 0, aiInputMs: 0, totalMs: 0 } });
+      setResult({
+        meta: w.meta,
+        stats: w.stats,
+        aiInput: { year: w.stats.year, members: [] },
+        rulesAi: w.ai,
+        timings: { mergeMs: 0, statsMs: 0, aiInputMs: 0, rulesMs: 0, totalMs: 0 },
+      });
       setAi({ results: w.ai, phase: 'done', progress: 1 });
       setAskAi(false);
       setScreen({ name: 'picker' });
@@ -185,9 +191,9 @@ export default function App() {
     try {
       const r = await c.build(buildSenderMap(summary.preview.senders, edits), summary.preview.year, setStage);
       setResult(r);
-      // instant rule-based results first, then the on-device model in the background
-      const [fallback, ask] = await Promise.all([computeFallbackAi(r.aiInput), modelNeedsConsent()]);
-      setAi({ results: fallback, phase: 'waiting', progress: 0 });
+      // instant rule-based results (computed in the pipeline worker) first, then the model in the background
+      const ask = await modelNeedsConsent();
+      setAi({ results: r.rulesAi, phase: 'waiting', progress: 0 });
       setAskAi(ask);
       setScreen({ name: 'picker' });
       if (!ask) startModel(r);
@@ -202,7 +208,7 @@ export default function App() {
     const ctrl = new AbortController();
     aiAbort.current = ctrl;
     setAskAi(false);
-    void runAi(r.aiInput, { signal: ctrl.signal, onStatus: (st) => setAi((prev) => aiFromStatus(prev, st)) });
+    void runAi(r.aiInput, { signal: ctrl.signal, fallback: r.rulesAi, onStatus: (st) => setAi((prev) => aiFromStatus(prev, st)) });
   }
 
   /**
@@ -278,6 +284,16 @@ export default function App() {
     };
   }, [result, screen, skin, night, ai, roastLevel, showText, meId]);
 
+  // Which cards a story has depends only on the stats (eras/moments may be missing), not on the
+  // AI results, so the list (and the player's timing) stays stable while the model runs.
+  const storyKind = storyCtx?.kind;
+  const storyMember = storyCtx?.member;
+  const cards = useMemo(
+    () => (storyCtx ? storyCards(storyCtx) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [storyKind, storyMember, result],
+  );
+
   switch (screen.name) {
     case 'landing':
       return <Landing onFile={load} onDemo={() => void load(demoFile())} onDemoDm={() => void load(demoDmFile())} error={error} night={night} onNight={setNight} />;
@@ -331,7 +347,7 @@ export default function App() {
         <Story
           key={`${screen.who}-${skin}`}
           title={storyCtx.member ? storyCtx.member.name : title}
-          cards={storyCtx.member ? memberCards(dm) : dm ? DM_CARDS : GROUP_CARDS}
+          cards={cards}
           ctx={storyCtx}
           music={music.current}
           muted={muted}

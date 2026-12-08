@@ -9,6 +9,7 @@
  */
 import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { ShareButton } from '../../share/ShareButton';
 import type { Music, SfxKind } from '../audio/music';
 import { Field } from '../shader/Field';
 import { paletteFor, regionMask, type SkinId } from '../skins';
@@ -16,6 +17,10 @@ import { CardEnvContext } from './kit';
 import type { CardSpec, StoryCtx } from './types';
 
 const HOLD_MS = 200;
+/** Skins whose accent headlines glow on the beat (index.css reads --pulse). */
+const PULSE_SKINS: ReadonlySet<SkinId> = new Set(['orbit', 'ember']);
+/** --pulse is written in 1/12 steps: invisible on an 18-36px glow, and far fewer restyles. */
+const PULSE_STEPS = 12;
 
 export interface StoryProps {
   title: string;
@@ -144,6 +149,10 @@ export function Story({ title, cards, ctx, music, muted, onMute, onExit }: Story
   // the frame loop: progress bars, beat pulse, auto-advance on the bar line
   useEffect(() => {
     let raf = 0;
+    // The beat glow is written only on the elements that read it (not the card root, which
+    // restyled the whole card every frame), and only when its quantised value changes.
+    const glow = PULSE_SKINS.has(skin.id) && !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+    let lastPulse = -1;
     const loop = () => {
       const i = indexRef.current;
       const t = music.now();
@@ -166,12 +175,19 @@ export function Story({ title, cards, ctx, music, muted, onMute, onExit }: Story
         const v = j < indexRef.current ? 1 : j > indexRef.current ? 0 : Math.max(0, Math.min(1, p));
         el.style.transform = `scaleX(${v})`;
       });
-      frameRef.current?.style.setProperty('--pulse', music.pulse().toFixed(3));
+      if (glow) {
+        const q = Math.round(music.pulse() * PULSE_STEPS);
+        if (q !== lastPulse) {
+          lastPulse = q;
+          const v = (q / PULSE_STEPS).toFixed(3);
+          frameRef.current?.querySelectorAll<HTMLElement>('.display.accent').forEach((el) => el.style.setProperty('--pulse', v));
+        }
+      }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [music, cards.length, startCard]);
+  }, [music, cards.length, startCard, skin.id]);
 
   const setPausedBoth = useCallback(
     (v: boolean) => {
@@ -373,6 +389,7 @@ export function Story({ title, cards, ctx, music, muted, onMute, onExit }: Story
               {title}
             </span>
             <div className="flex shrink-0 items-center gap-1.5">
+              <ShareButton ctx={ctx} cards={cards} index={index} setPaused={setPausedBoth} isPaused={() => music.isPaused} />
               <button type="button" className="chip grid h-6 w-6 place-items-center rounded-full text-[11px]" onClick={() => onMute(!muted)} aria-label={muted ? 'Unmute' : 'Mute'}>
                 {muted ? '\u{1F507}' : '\u{1F50A}'}
               </button>

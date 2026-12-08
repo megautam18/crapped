@@ -3,8 +3,9 @@
  * everything here reads UTC fields / formats with timeZone 'UTC'.
  */
 import { formatDuration, formatNumber } from '../stats';
+import { graphemes, truncateSnippet } from './snippet';
 
-export { formatDuration, formatNumber };
+export { formatDuration, formatNumber, truncateSnippet };
 
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 export const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
@@ -99,31 +100,6 @@ export function formatRange(start: number, end: number): string {
   const b = new Date(end);
   if (a.getUTCFullYear() === b.getUTCFullYear()) return `${formatDate(start, { year: false })} – ${formatDate(end)}`;
   return `${formatDate(start)} – ${formatDate(end)}`;
-}
-
-/** Splits text into user-perceived characters (keeps emoji sequences intact when Intl.Segmenter exists). */
-function graphemes(text: string): string[] {
-  const Seg = (Intl as unknown as { Segmenter?: new (l?: string, o?: { granularity: string }) => { segment(s: string): Iterable<{ segment: string }> } }).Segmenter;
-  if (Seg) {
-    const out: string[] = [];
-    for (const s of new Seg(undefined, { granularity: 'grapheme' }).segment(text)) out.push(s.segment);
-    return out;
-  }
-  return Array.from(text);
-}
-
-/**
- * Short single-line snippet: whitespace collapsed, cut at `max` characters (on a word
- * boundary when possible) with an ellipsis.
- */
-export function truncateSnippet(text: string, max = 60): string {
-  const flat = text.replace(/\s+/g, ' ').trim();
-  const chars = graphemes(flat);
-  if (chars.length <= max) return flat;
-  let cut = chars.slice(0, max).join('');
-  const space = cut.lastIndexOf(' ');
-  if (space > max * 0.6) cut = cut.slice(0, space);
-  return `${cut.replace(/[\s.,;:!?-]+$/u, '')}…`;
 }
 
 /** Name for display at a size: very long names get shortened with an ellipsis. */

@@ -28,10 +28,17 @@ export interface VibeShare {
   id: VibeId;
   pct: number;
   def: VibeDef | undefined;
+  /** Label and description for the current roast level. */
+  label: string;
+  description: string;
 }
 
 export function sortedVibes(ctx: StoryCtx, mix: VibeMix): VibeShare[] {
-  return VIBE_IDS.map((id) => ({ id, pct: mix[id] ?? 0, def: ctx.vibes.vibes.find((v) => v.id === id) }))
+  return VIBE_IDS.map((id) => {
+    const def = ctx.vibes.vibes.find((v) => v.id === id);
+    const words = ctx.roastLevel === 'savage' && def?.savage ? def.savage : def;
+    return { id, pct: mix[id] ?? 0, def, label: words?.label ?? id, description: words?.description ?? '' };
+  })
     .sort((a, b) => b.pct - a.pct);
 }
 

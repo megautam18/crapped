@@ -343,7 +343,7 @@ export function DSummaryCard({ ctx }: CardProps) {
         {g.activity.busiestDay ? <Row k="Busiest day" v={formatDayKey(g.activity.busiestDay.date)} /> : null}
         <Row k="Texts first" v={name(first)} />
         {timed[0] ? <Row k="Faster reply" v={`${name(timed[0])} · ${formatDuration(timed[0].reply.medianMs!)}`} /> : null}
-        {vibe ? <Row k="Vibe" v={`${vibe.pct}% ${vibe.def?.label ?? vibe.id}`} /> : null}
+        {vibe ? <Row k="Vibe" v={`${vibe.pct}% ${vibe.label}`} /> : null}
         {song ? <Row k="Song" v={shortName(song.title, 20)} /> : null}
       </Rise>
     </Shell>

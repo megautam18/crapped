@@ -13,6 +13,7 @@ const STAGE_LABEL: Record<PipelineStage, string> = {
   filtering: 'Picking the year',
   stats: 'Crunching stats',
   'ai-input': 'Preparing the vibe check',
+  'ai-rules': 'Reading the vibes',
 };
 
 export function Progress({ stage, label }: { stage: PipelineStage | null; label?: string }) {
@@ -173,7 +174,7 @@ export function Setup(p: SetupProps) {
           <div className="flex items-center justify-between gap-4">
             <div>
               <div className="text-[15px] font-semibold">Roast level</div>
-              <div className="text-[13px] text-fg/55">Savage swears. Mild is family-group safe.</div>
+              <div className="text-[13px] text-fg/55">Savage is brutal: swearing, sex jokes, zero mercy. Mild is family-group safe.</div>
             </div>
             <Toggle value={p.roastLevel} options={[['savage', 'Savage'], ['mild', 'Mild']]} onChange={p.onRoastLevel} />
           </div>

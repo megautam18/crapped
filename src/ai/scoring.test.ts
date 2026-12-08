@@ -6,6 +6,7 @@ import {
   cosine,
   emptyVibeWeights,
   greedyUniqueAssign,
+  topColumns,
   hourSimilarity,
   l2normalize,
   meanPool,
@@ -201,5 +202,54 @@ describe('greedyUniqueAssign', () => {
   it('ignores non-finite scores', () => {
     expect(greedyUniqueAssign([[NaN, 0.5]])).toEqual([1]);
     expect(greedyUniqueAssign([[NaN]])).toEqual([null]);
+  });
+
+  it('topColumns returns the k best finite columns, best first, ties by lower index', () => {
+    expect(topColumns([0.2, 0.9, NaN, 0.9, 0.5], 3)).toEqual([1, 3, 4]);
+    expect(topColumns([0.2, 0.9], 5)).toEqual([1, 0]);
+    expect(topColumns([0.2, 0.9], 0)).toEqual([]);
+  });
+
+  it('matches the all-pairs greedy exactly (only each row’s top columns can win)', () => {
+    /** The original algorithm: sort every finite (row, column) pair. */
+    const naive = (scores: number[][], allowReuse = true) => {
+      const pairs: { r: number; c: number; s: number }[] = [];
+      scores.forEach((row, r) => row.forEach((s, c) => Number.isFinite(s) && pairs.push({ r, c, s })));
+      pairs.sort((x, y) => y.s - x.s || x.r - y.r || x.c - y.c);
+      const out: (number | null)[] = scores.map(() => null);
+      const used = new Set<number>();
+      for (const p of pairs) {
+        if (out[p.r] !== null || used.has(p.c)) continue;
+        out[p.r] = p.c;
+        used.add(p.c);
+      }
+      if (allowReuse) {
+        scores.forEach((row, r) => {
+          if (out[r] !== null) return;
+          let best: number | null = null;
+          let bestS = -Infinity;
+          row.forEach((s, c) => {
+            if (Number.isFinite(s) && s > bestS) {
+              bestS = s;
+              best = c;
+            }
+          });
+          out[r] = best;
+        });
+      }
+      return out;
+    };
+    let seed = 42;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let trial = 0; trial < 300; trial++) {
+      const rows = 1 + Math.floor(rnd() * 12);
+      const cols = 1 + Math.floor(rnd() * 15);
+      // one decimal -> plenty of ties; a few NaNs
+      const scores = Array.from({ length: rows }, () =>
+        Array.from({ length: cols }, () => (rnd() < 0.05 ? NaN : Math.round(rnd() * 10) / 10)),
+      );
+      expect(greedyUniqueAssign(scores)).toEqual(naive(scores));
+      expect(greedyUniqueAssign(scores, { allowReuse: false })).toEqual(naive(scores, false));
+    }
   });
 });

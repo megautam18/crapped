@@ -3,7 +3,7 @@ import { ParseError } from './errors';
 import { baseName, titleFromFileName } from './title';
 
 /** Refuse chat texts larger than this (zip-bomb / wrong-file guard). A 40,000-message export is ~3-6 MB. */
-export const MAX_CHAT_BYTES = 256 * 1024 * 1024;
+export const MAX_CHAT_BYTES = 50 * 1024 * 1024; // a 40k-message export is ~3-6 MB; more would exhaust a phone worker
 
 let zipConfigured = false;
 function ensureZipConfigured(): void {

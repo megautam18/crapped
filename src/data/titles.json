@@ -10,12 +10,15 @@
       "roasts": {
         "savage": [
           "{n} messages. Get a job.",
-          "{n} messages, {pct}% of the whole chat. Bhai LinkedIn pe 'Open to work' laga le, wahan bhi koi reply nahi karega but at least try toh kar.",
+          "{n} messages, {pct}% of the whole chat. Yaar, LinkedIn pe 'Open to work' laga le, wahan bhi koi reply nahi karega but at least try toh kar.",
           "{name} sent {n} messages this year. Your boss thinks you're in meetings, your mom thinks you're studying, and we know you're just here, bc.",
           "{pct}% of {group} is just {name} talking. Ghar pe koi baat nahi karta kya, chutiye?",
-          "{n} messages and not one of them made money. Itni mehnat naukri dhoondhne mein ki hoti toh aaj CEO hota, bhenchod.",
+          "{n} messages and not one of them made money. Itni mehnat naukri dhoondhne mein ki hoti toh aaj CEO hote, bhenchod.",
           "{n} messages. Your thumbs have a better work ethic than your entire CV.",
-          "Bhai {n} messages bheje hain aur phone ka recharge abhi bhi papa ke card se hota hai."
+          "Yaar, {n} messages bheje hain aur phone ka recharge abhi bhi papa ke card se hota hai.",
+          "{n} messages. That's not a hobby, that's a fucking cry for help with a data plan.",
+          "{name} sent {pct}% of everything in {group}. More action than your bed has seen all year, and it's not close.",
+          "{n} messages. If God is watching, He's got you on 2x speed and still can't finish."
         ],
         "mild": [
           "{n} messages. Get a job.",
@@ -36,12 +39,15 @@
       "roasts": {
         "savage": [
           "{pct}% sent after midnight. Therapy is cheaper.",
-          "{pct}% of your messages after midnight. Normal log is time pe ya toh so rahe hote hain ya kisi ke saath hote hain. Tu {group} mein tha, chutiye.",
+          "{pct}% of your messages after midnight. Normal log is time pe ya toh so rahe hote hain ya kisi ke saath hote hain. Aur tum {group} mein the, chutiye.",
           "{name}, {pct}% of your texts land between 12 and 5. Nobody good is awake then, and nobody is texting you back either.",
-          "3am wala {name}: {pct}% night messages. Neend nahi aati ya koi aane nahi deta? Oh right, koi hai hi nahi.",
+          "3am club member {name}: {pct}% night messages. Neend nahi aati ya koi aane nahi deta? Oh right, koi hai hi nahi.",
           "{pct}% after midnight. Even bhagwan logs off at 2am, bc. You don't.",
           "Your sleep schedule is {pct}% crime. Dark circles ko bhi ab tujhse sharam aati hai.",
-          "{pct}% night texts and still single. All that late-night energy and the only one getting it is {group}."
+          "{pct}% night texts and still single. All that late-night energy and the only one getting it is {group}.",
+          "{pct}% after midnight. Normal people are fucking at that hour. You're fucking around in {group}.",
+          "{pct}% night texts. You're up at 3am like a demon looking for a soul to possess, and settling for this chat.",
+          "{pct}% after dark and the only thing you've ever pulled is an all-nighter."
         ],
         "mild": [
           "{pct}% sent after midnight. Therapy is cheaper.",
@@ -62,12 +68,15 @@
       "roasts": {
         "savage": [
           "Median reply: {t}. Who hurt your thumbs?",
-          "{t} to reply. Kabutar se message bhejta toh jaldi pahunchta, bc.",
+          "{t} to reply. Kabutar se message bhejte toh jaldi pahunchta, bc.",
           "{name} takes {t} to reply. Blue ticks dekh ke ignore karna is basically a kink at this point.",
-          "Median reply {t}. Bhai reply kar raha tha ya pehle bhagwan se permission le raha tha?",
+          "Median reply {t}. Reply kar rahe the ya pehle bhagwan se permission le rahe the?",
           "{t} per reply. Your situationship gets the same treatment, which explains why it's still a situationship.",
           "{t} average wait. By the time {name} replies, the plan's cancelled, the trip's over and someone's engaged, chutiya.",
-          "{t}? Your Swiggy order arrives faster, and that guy is stuck in traffic with a broken scooter."
+          "{t}? Your Swiggy order arrives faster, and that guy is stuck in traffic with a broken scooter.",
+          "{t} to reply. Your parents waited less for you to be born.",
+          "Median reply {t}. Prayers get answered faster, and God's inbox is fucking full.",
+          "{t} per reply. You leave people hanging longer than you last in bed. Opposite problem, same disappointment."
         ],
         "mild": [
           "Median reply: {t}. Who hurt your thumbs?",
@@ -88,11 +97,14 @@
       "roasts": {
         "savage": [
           "You spoke. Everyone left. {n} times.",
-          "{n} times {name} sent a message and the chat went silent for 6+ hours. Bhai tu message bhejta hai ya chemical weapon?",
+          "{n} times {name} sent a message and the chat went silent for 6+ hours. Tum message bhejte ho ya chemical weapon?",
           "{n} conversation kills. Your texts have the same effect on {group} that you have on dates.",
           "{n} chats dead after your message. Yamraj ko bhi tujhse training leni chahiye, bc.",
           "You killed {n} chats. If only you could kill the mood this reliably on purpose. Oh wait, you do, every date.",
-          "{n} times the group went quiet after {name} spoke. Silence was the reply, gaandu. Take the hint."
+          "{n} times {group} went quiet after {name} spoke. Silence was the reply, gaandu. Take the hint.",
+          "You've killed {n} conversations. Serial killers have a lower body count and better small talk.",
+          "{n} times the chat died after you. Even a funeral pandit couldn't revive it.",
+          "{n} chat kills. You don't end conversations, you perform the last rites on them."
         ],
         "mild": [
           "You spoke. Everyone left. {n} times.",
@@ -113,15 +125,18 @@
       "roasts": {
         "savage": [
           "Started {n} chats nobody asked for.",
-          "{n} times {name} broke the silence. Kisi ne bulaya tha? Nahi na? Fir bhi aa gaya, bhenchod.",
+          "{n} times {name} broke the silence. Kisi ne bulaya tha? Nahi na? Fir bhi aa gaye, bhenchod.",
           "{n} conversation starts. You're the 'u up?' text of {group}, and we still don't reply.",
           "Started {n} conversations. Clearly nobody else in your life picks up, so here you are.",
-          "{n} starts. Bore ho raha tha toh kaam dhoond le, chutiye, group ko alarm clock mat bana.",
-          "You kicked off {n} chats. Shame your love life never got a single thing started."
+          "{n} starts. Bore ho rahe the toh kaam dhoondo, chutiye, {group} ko alarm clock mat banao.",
+          "You kicked off {n} chats. Shame your love life never got a single thing started.",
+          "{n} times you broke the silence. Desperate is a strong word. Accurate, though.",
+          "{n} conversation starters. Someone has to beg for attention and you volunteered every fucking time.",
+          "{n} times you revived {group}. Jesus did it once and got a whole religion. You got 'haha'."
         ],
         "mild": [
           "Started {n} chats nobody asked for.",
-          "{n} times you broke the silence. The group's unofficial alarm clock.",
+          "{n} times you broke the silence. The unofficial alarm clock of {group}.",
           "{name} started {n} conversations. Someone has to, and apparently it's always you.",
           "{n} conversation starts. You're the 'good morning' forward of {group}.",
           "{n} baar chat shuru ki. Group ki ignition key tum hi ho.",
@@ -138,11 +153,14 @@
       "roasts": {
         "savage": [
           "Full stops exist. Use one message.",
-          "{n} bursts of 5+ messages in a row. Ek hi message mein likh de, bhai, notifications se phone ki gaand phat gayi.",
+          "{n} bursts of 5+ messages in a row. Ek hi message mein likh de, yaar, notifications se phone ki gaand phat gayi.",
           "{n} spam bursts. {name} texts the way they do everything else: fast, messy and over way too soon.",
-          "{n} times you sent 5+ messages straight. Enter key se jitna pyaar hai, kisi insaan se kiya hota toh single nahi hota.",
+          "{n} times you sent 5+ messages straight. Enter key se jitna pyaar hai, kisi insaan se kiya hota toh aaj single nahi hote.",
           "{n} bursts. Half of {group} muted the chat because of you, chutiye.",
-          "{n} message avalanches. Your thoughts arrive one word at a time, like your brain is on 2G, bc."
+          "{n} message avalanches. Your thoughts arrive one word at a time, like your brain is on 2G, bc.",
+          "{n} rapid-fire bursts. Premature in the chat, premature everywhere, probably.",
+          "{n} bursts of 5+ texts. One complete sentence would kill you, wouldn't it, chutiye.",
+          "{n} spam bursts. Even the Ten Commandments came in one message."
         ],
         "mild": [
           "Full stops exist. Use one message.",
@@ -150,7 +168,7 @@
           "{name} hit us with {n} message storms. Our notification bar is still recovering.",
           "{n} bursts. One thought, eleven messages.",
           "{n} baar 5+ messages ek saath. Ek paragraph likhna itna mushkil hai kya?",
-          "{n} bursts. Half the group muted the chat because of you."
+          "{n} bursts. Someone in {group} definitely hit mute because of you."
         ]
       }
     },
@@ -163,15 +181,18 @@
       "roasts": {
         "savage": [
           "{n} swears. Your mother is disappointed.",
-          "{n} gaaliyan this year. Mummy ko pata chala toh chappal se itna maaregi ki 'bhenchod' bolna bhool jayega.",
-          "{n} swears. Bhai zubaan pe Dettol daal, bc, poora group infected hai.",
+          "{n} gaaliyan this year. Mummy ko pata chala toh chappal se itna maaregi ki 'bhenchod' bolna bhool jaoge.",
+          "{n} swears. Zubaan pe Dettol daalo, bc, poori chat infected hai.",
           "{name} dropped {n} swears. Vocabulary: 12 words, 11 of them illegal.",
           "{n} gaalis and not one of them was creative. Even your cussing is mid, chutiye.",
-          "{n} swears. Bhagwan bhi upar se bol rahe honge, 'isko mute kar do yaar'."
+          "{n} swears. Bhagwan bhi upar se bol rahe honge, 'isko mute kar do yaar'.",
+          "{n} swears. Your mouth is filthier than a Delhi public toilet and gets used about as often.",
+          "{n} gaalis. Somewhere a priest just felt a disturbance and doesn't know why.",
+          "{n} swears. You don't text, you fucking curse in paragraphs. Hell has a reserved seat with your name on it."
         ],
         "mild": [
           "{n} swears. Your mother is disappointed.",
-          "{n} swear words. The group chat needs a parental filter.",
+          "{n} swear words. Somebody install a parental filter on {group}.",
           "{name} swore {n} times. Even autocorrect gave up.",
           "{n} gaaliyan. Zubaan pe thoda sanitizer laga lo.",
           "{n} swears and somehow none of them were original.",
@@ -188,18 +209,21 @@
       "roasts": {
         "savage": [
           "Nobody read it. Nobody.",
-          "{n} words per message on average. Bhai yeh WhatsApp hai, UPSC mains nahi, chutiye.",
-          "{name} averages {n} words a message. We read the first line and replied 'haan bhai' every single time.",
-          "{n} words a message. Compensating for something, {name}?",
+          "{n} words per message on average. Yaar, yeh WhatsApp hai, UPSC mains nahi, chutiye.",
+          "{name} averages {n} words a message. We read the first line and replied 'haan yaar' every single time.",
+          "{n} words a message. Length isn't everything, {name}.",
           "Average {n} words. Your messages have chapters, plot twists and zero readers, bc.",
-          "{n} words per message. Thesis kahin aur likh, nobody in {group} is scrolling for your TED talk."
+          "{n} words per message. Thesis kahin aur likh, nobody in {group} is scrolling for your TED talk.",
+          "{n} words a message. Nobody reads your shit. We scroll past it like terms and conditions.",
+          "{n}-word averages. Even the Bible has chapters, you rambling bastard.",
+          "{n} words per text. You overexplain like someone who's never been asked to stay the night."
         ],
         "mild": [
           "Nobody read it. Nobody.",
           "{n} words per message on average. This is a group chat, not a dissertation.",
           "{name} averages {n} words a message. We skim. We all skim.",
           "{n} words per text. Your messages need a table of contents.",
-          "Average {n} words. Bhai TL;DR bhi bhej diya karo.",
+          "Average {n} words. Yaar, TL;DR bhi bhej diya karo.",
           "{n} words a message. Every text comes with a 'read more' button in our heads."
         ]
       }
@@ -213,11 +237,14 @@
       "roasts": {
         "savage": [
           "{n} files. Zero original thoughts.",
-          "{n} media files. Bhai apna dimaag kab use karega, ya woh bhi forward hoke aaya tha?",
+          "{n} media files. Apna dimaag kab use karoge, ya woh bhi forward hoke aaya tha?",
           "{name} sent {n} files. Your gallery is 90% memes and 10% stuff your browser history is ashamed of.",
           "{n} memes and stickers. Personality: downloaded, never installed, bc.",
           "{n} files. Phone storage full, dimaag khaali, chutiye.",
-          "{n} media drops. You don't talk, you just throw reels at us like a desperate Insta aunty."
+          "{n} media drops. You don't talk, you just throw reels at us like a desperate Insta aunty.",
+          "{n} files. Stolen memes, cursed forwards, zero original thoughts. A real fucking curator.",
+          "{n} media drops. Your gallery is a crime scene and your search history is the confession.",
+          "{n} files shared. Not one of them was a nude. Coward."
         ],
         "mild": [
           "{n} files. Zero original thoughts.",
@@ -225,7 +252,7 @@
           "{name} shared {n} files. Our phone storage would like a word.",
           "{n} memes, stickers and reels. Words are free too, you know.",
           "{n} files bheje. Gallery bhar gayi, baat ek bhi nahi hui.",
-          "{n} drops. The group's unofficial content department."
+          "{n} drops. The unofficial content department of {group}."
         ]
       }
     },
@@ -239,10 +266,13 @@
         "savage": [
           "Deleted {n} messages. We know.",
           "{n} deleted messages. 'This message was deleted' is your most-used catchphrase, chutiye.",
-          "{name} deleted {n} messages. Screenshot le liya tha bhai, sabke paas hai.",
-          "{n} deletes. Pulling out early is clearly your whole thing.",
+          "{name} deleted {n} messages. Screenshot le liya tha yaar, sabke paas hai.",
+          "{n} deletes. Can't finish what you start, can you?",
           "{n} messages deleted. Itni himmat nahi thi toh type hi kyu kiya, bc?",
-          "{n} deletions. Bhagwan ne bhi padh liya tha delete karne se pehle. Ab upar bhi gossip ho rahi hai."
+          "{n} deletions. Bhagwan ne bhi padh liya tha delete karne se pehle. Ab upar bhi gossip ho rahi hai.",
+          "{n} messages deleted. Pulling out late is still pulling out late, bc.",
+          "{n} deletions. God saw it. The group saw it. The screenshots will outlive you.",
+          "{n} deleted. Whatever you said, it was worse than this roast, and that's saying something."
         ],
         "mild": [
           "Deleted {n} messages. We know.",
@@ -263,14 +293,17 @@
       "roasts": {
         "savage": [
           "{n} laughs. You'd laugh at a funeral if someone typed 'lol' first.",
-          "{n} hahahas. Bhai tu hasta hai ya hichki aati hai?",
-          "{name} laughed {n} times. Nobody's that funny, especially not this group, chutiye.",
+          "{n} hahahas. Tum haste ho ya hichki aati hai?",
+          "{name} laughed {n} times. Nobody's that funny, especially not anyone in {group}, chutiye.",
           "{n} laughs. You laugh at everything because you have nothing to add, bc.",
           "{n} 😂s. Personality outsourced to an emoji.",
-          "{n} laughs. Pity laughs didn't get you laid either, so maybe stop."
+          "{n} laughs. Pity laughs didn't get you laid either, so maybe stop.",
+          "{n} laughs. Faking it this often should come with a fucking Oscar.",
+          "{n} laughs. You laugh at everything like a pastor's kid at their first party.",
+          "{n} hahas. Your laugh is the only thing anyone in {group} has ever heard you finish."
         ],
         "mild": [
-          "{n} laughs. The group's built-in laugh track.",
+          "{n} laughs. The built-in laugh track of {group}.",
           "{n} hahas. Even the bad jokes got a standing ovation from you.",
           "{name} laughed {n} times. Comedians would pay for an audience like you.",
           "{n} 😂 and 💀. Are you okay, or just very easily entertained?",
@@ -288,11 +321,14 @@
       "roasts": {
         "savage": [
           "{n} emojis. Use your words, you're not a caveman, bc.",
-          "{n} emojis this year. Bhai likhna nahi aata kya? School ki fees waste.",
+          "{n} emojis this year. Yaar, likhna nahi aata kya? School ki fees waste.",
           "{name} sent {n} emojis. Your texts read like a ransom note written by a toddler.",
           "{n} emojis. 🍆 and 🍑 are not punctuation, you horny clown.",
           "{n} emojis. Feelings via cartoons because real ones scare you, chutiye.",
-          "{n} emojis. Teri chat padhne ke liye archaeologist bulana padta hai."
+          "{n} emojis. Teri chat padhne ke liye archaeologist bulana padta hai.",
+          "{n} emojis. You text like a horny 13-year-old with a new phone.",
+          "{n} emojis. The eggplant is doing a lot of heavy lifting for someone this single.",
+          "{n} emojis. Hieroglyphics died out for a reason, chutiye."
         ],
         "mild": [
           "{n} emojis. Words exist, we promise.",
@@ -316,8 +352,11 @@
           "{n} tags. Notification bhej ke attention mil raha hai, ghar pe nahi milta kya?",
           "{name} tagged people {n} times. We saw it. We ignored it. Personally.",
           "{n} mentions. Tagging someone and begging for a reply is the closest you've come to foreplay this year.",
-          "{n} @s. Sabko ping karta hai, phir bhi koi tera phone nahi uthata, chutiye.",
-          "{n} tags. Attention-seeking level: toddler lost in a mall."
+          "{n} @s. Sabko ping karte ho, phir bhi koi tumhara phone nahi uthata, chutiye.",
+          "{n} tags. Attention-seeking level: toddler lost in a mall.",
+          "{n} @mentions. You summon people like a demon with WiFi. They still don't come.",
+          "{n} tags. Begging for attention is not a personality, but you've made it a full-time job.",
+          "{n} @s. Even God gets tagged less, and people actually want things from Him."
         ],
         "mild": [
           "{n} @mentions. You summon people like Pokémon.",
@@ -337,12 +376,15 @@
       "vars": ["name", "t", "rank", "total", "group"],
       "roasts": {
         "savage": [
-          "Median reply: {t}. Bhai phone kabhi haath se chhoot-ta hai, ya surgically attached hai?",
+          "Median reply: {t}. Yaar, phone kabhi haath se chhootta bhi hai, ya surgically attached hai?",
           "{t} to reply. That's not dedication, that's having zero friends outside this chat, bc.",
           "{name} replies in {t}. Desperation has a speed, and it's yours.",
           "{t} median reply. Finishing first is great in chats. Less great everywhere else, chutiye.",
-          "{t}. You reply faster than you answer your boss. Kaam kab karta hai?",
-          "Reply in {t}. Notification aane se pehle hi tera 'typing...' dikh jaata hai, creep."
+          "{t}. You reply faster than you answer your boss. Kaam kab karte ho?",
+          "Reply in {t}. Notification aane se pehle hi tera 'typing...' dikh jaata hai, creep.",
+          "Median reply {t}. Fast in the chat, fast in bed, nobody's impressed either way.",
+          "{t} to reply. Unemployed and down bad, the deadliest combo in {group}.",
+          "{t} median reply. You were holding your phone like a rosary all year."
         ],
         "mild": [
           "Median reply: {t}. Does your phone ever leave your hand?",
@@ -363,15 +405,18 @@
       "roasts": {
         "savage": [
           "{n} links. Nobody clicked. Not one, bc.",
-          "{n} links shared. Bhai tu group member hai ya spam folder?",
+          "{n} links shared. Tum member ho ya spam folder?",
           "{name} dropped {n} links. Half are reels, the other half should have stayed in incognito.",
-          "{n} URLs. Khud ki raay nahi hai toh link bhej deta hai, chutiye.",
-          "{n} links. You're the uncle who forwards 'MUST WATCH!!' videos, just younger and sadder.",
-          "{n} links. Ek bhi kholta toh phone mein virus aur dimaag mein kachra aata."
+          "{n} URLs. Khud ki raay nahi hai toh link bhej dete ho, chutiye.",
+          "{n} links. You forward 'MUST WATCH!!' videos like a WhatsApp uncle, just younger and sadder.",
+          "{n} links. Ek bhi khol lete toh phone mein virus aur dimaag mein kachra aata.",
+          "{n} links. Half of them are reels, the other half are things that should've stayed in incognito.",
+          "{n} links shared. Nobody opened them. Nobody ever will. Like your Bumble profile.",
+          "{n} links. You forward stuff like a WhatsApp uncle who found Jesus and broadband on the same day."
         ],
         "mild": [
           "{n} links. Nobody clicked. Not one.",
-          "{n} links shared. You're the group's personal search engine.",
+          "{n} links shared. The personal search engine of {group}.",
           "{name} dropped {n} links. Our 'open later' tabs are crying.",
           "{n} URLs. Summary bhi bhej diya karo, please.",
           "{n} links. The unpaid content curator of {group}.",
@@ -387,16 +432,19 @@
       "vars": ["name", "n", "rank", "total", "group"],
       "roasts": {
         "savage": [
-          "{n} edits. Bhai soch ke type kar, ya sochna bhi edit karke hota hai?",
+          "{n} edits. Soch ke type karo, ya sochna bhi edit karke hota hai?",
           "{n} edited messages. First draft, second draft, still chutiyapa.",
           "{name} edited {n} times. Nobody cares about the typo, we care that you're this weird about it, bc.",
           "{n} edits. Perfectionist in texts, disaster in life.",
           "{n} edits. Can't get it right the first time, huh? Explains a lot about your love life.",
-          "{n} 'edited' tags. Tera message tujhse zyada baar badalta hai, phir bhi improvement zero."
+          "{n} 'edited' tags. Tera message tujhse zyada baar badalta hai, phir bhi improvement zero.",
+          "{n} edits. Can't commit to a message, can't commit to a person. Consistent, at least.",
+          "{n} messages edited. Even God made the world in one draft, you overthinking fuck.",
+          "{n} edits. Your typos have typos, and your apologies have edits."
         ],
         "mild": [
           "{n} edits. Draft, redraft, publish, regret.",
-          "{n} edited messages. The group's in-house proofreader, for your own texts only.",
+          "{n} edited messages. The in-house proofreader of {group}, for your own texts only.",
           "{name} edited {n} times. We saw the original. We always see the original.",
           "{n} edits. Typing first, thinking later.",
           "{n} baar edit kiya. Pehli baar mein sahi likh lo kabhi.",
@@ -416,8 +464,11 @@
           "Average {n} words. Tere messages padh ke registan bhi bolta hai 'thoda paani pi le'.",
           "{name} averages {n} words. Talking to you is like flirting with a wall that has read receipts.",
           "{n} words a message. 'hmm', 'ok', 'haan'. Your exes deserve a bravery award, bc.",
-          "{n} words per text. Bhai reply karta hai ya Morse code bhejta hai?",
-          "{n} words. Even your 'lol' sounds like it's sighing. Dry in chat, dry in bed, consistent at least."
+          "{n} words per text. Reply karte ho ya Morse code bhejte ho?",
+          "{n} words. Even your 'lol' sounds like it's sighing. Dry in chat, dry in bed, consistent at least.",
+          "{n} words a message. Drier than a nun's DMs.",
+          "Average {n} words. Talking to you is like foreplay with a cardboard box.",
+          "{n} words a text. The Sahara called, it wants its personality back, you boring fuck."
         ],
         "mild": [
           "{n} words per message. 'k' is not a personality.",
@@ -437,12 +488,15 @@
       "vars": ["name", "pct", "rank", "total", "group"],
       "roasts": {
         "savage": [
-          "{pct}% of your texts on weekends. Weekdays mein kahan gayab rehta hai, office mein kaam ka natak?",
+          "{pct}% of your texts on weekends. Weekdays mein kahan gayab rehte ho, office mein kaam ka natak?",
           "{pct}% weekend messages. No plans, no date, just {group}. Tragic, bc.",
           "{name} sends {pct}% on Sat-Sun. Clearly nobody's inviting you out, chutiye.",
           "{pct}% on weekends. Saturday night, phone in hand, and still the only thing you're touching is the screen.",
-          "{pct}% weekend. Monday se Friday tak tu dead rehta hai kya?",
-          "{pct}% on weekends. Sunday ko bhagwan ne bhi rest kiya tha, tu toh typing kar raha tha."
+          "{pct}% weekend. Monday se Friday tak tum dead rehte ho kya?",
+          "{pct}% on weekends. Sunday ko bhagwan ne bhi rest kiya tha, tum toh typing kar rahe the.",
+          "{pct}% of your texts on weekends. Saturday night and you're in {group} instead of anyone's bed.",
+          "{pct}% weekend messages. Even God rested on Sunday. You chose to be insufferable.",
+          "{pct}% on weekends. No plans, no date, no shame. Peak loser, bc."
         ],
         "mild": [
           "{pct}% of your texts on weekends. Weekdays are just loading screens for you.",
@@ -463,14 +517,17 @@
       "roasts": {
         "savage": [
           "{pct}% of your texts before 9am. Who hurt you? Your alarm clock?",
-          "{pct}% morning messages. Subah subah uth ke karega kya, naukri toh hai nahi, bc.",
-          "{name}: {pct}% sent between 5 and 9. Morning wood and morning texts, both equally unwanted.",
-          "{pct}% before 9am. Good morning forward wale uncle ka young version, chutiya.",
+          "{pct}% morning messages. Subah subah uth ke karoge kya, naukri toh hai nahi, bc.",
+          "{name}: {pct}% sent between 5 and 9. Nobody wants anything from you that early. Especially not texts.",
+          "{pct}% before 9am. Family group ke good morning forwards ka young version, chutiya.",
           "{pct}% early messages. Even bhagwan doesn't take calls that early.",
-          "{pct}% at dawn. Annoying people before they've had chai is a skill, sadly it's yours."
+          "{pct}% at dawn. Annoying people before they've had chai is a skill, sadly it's yours.",
+          "{pct}% of your texts before 9am. Good morning messages are how boomers flirt, and it's not working.",
+          "{pct}% early morning texts. You're up before the temple bells and twice as annoying.",
+          "{pct}% before 9. Nobody wants your energy before coffee, or after it, honestly."
         ],
         "mild": [
-          "{pct}% of your texts before 9am. The group's human alarm clock.",
+          "{pct}% of your texts before 9am. The human alarm clock of {group}.",
           "{pct}% morning messages. Do you sleep, or just charge?",
           "{name}: {pct}% sent between 5 and 9am. The chai hasn't even boiled yet.",
           "{pct}% before 9. Good morning forward energy, minus the flowers.",
@@ -487,13 +544,16 @@
       "vars": ["name", "rank", "total", "group"],
       "roasts": {
         "savage": [
-          "{total} messages all year. Bhai zinda hai ya bas group mein jagah gher raha hai?",
+          "{total} messages all year. Zinda ho ya bas {group} mein jagah gher rahe ho?",
           "{name} sent {total} messages. Even your mom texts {group} more, and she's not in it.",
           "{total} messages. Lurking this hard is creepy, bc. Say something or leave, chutiye.",
           "Rank #{rank} with {total} messages. You read everything and contribute nothing, like a landlord.",
           "{total} messages. Witness protection mein hai ya just boring as fuck?",
           "{name}: {total} messages in {group}. Seen-zone ka permanent resident.",
-          "{total} messages. We've seen more action in your dating life, and that's saying something."
+          "{total} messages. We've seen more action in your dating life, and that's saying something.",
+          "Barely here all year. Even dead people send more signals through Ouija boards.",
+          "{name} lurked all year and contributed fuck all. Read receipts on, personality off.",
+          "So quiet we thought you'd converted to monkhood. Turns out you're just boring."
         ],
         "mild": [
           "{total} messages all year. Are you even real?",
@@ -518,7 +578,10 @@
           "{total} messages. Not the funniest, not the loudest, not the anything. NPC behaviour, bc.",
           "Rank #{rank}. You're the 'and 4 others' in every group photo caption.",
           "{name} exists in {group}. That's it. That's the stat.",
-          "{total} messages and zero personality. Bhai tu side quest bhi nahi hai, background extra hai."
+          "{total} messages and zero personality. Tum side quest bhi nahi ho, background extra ho.",
+          "Perfectly average at everything. God made you on a Friday afternoon and didn't check His work.",
+          "No stat stood out. Not even one. You're the human equivalent of plain toast, bc.",
+          "{name}: unremarkable in every metric. Your bed must be used to that by now."
         ],
         "mild": [
           "{total} messages and no stat stood out. Perfectly balanced, as all things should be.",

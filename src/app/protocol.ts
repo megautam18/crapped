@@ -4,9 +4,9 @@
  * stats and the AI input. The full RawChat stays inside the worker.
  */
 import type { ParseErrorCode } from '../parser';
-import type { AiInput, DateOrder, Platform, SenderInfo, SenderMap, WrappedStats } from '../types';
+import type { AiInput, AiResults, DateOrder, Platform, SenderInfo, SenderMap, WrappedStats } from '../types';
 
-export type PipelineStage = 'reading' | 'parsing' | 'summarising' | 'merging' | 'filtering' | 'stats' | 'ai-input';
+export type PipelineStage = 'reading' | 'parsing' | 'summarising' | 'merging' | 'filtering' | 'stats' | 'ai-input' | 'ai-rules';
 
 /** The year the Wrapped will cover, as previewed on the Setup screen (before merges). */
 export interface YearPreview {
@@ -66,6 +66,8 @@ export interface BuildTimings {
   mergeMs: number;
   statsMs: number;
   aiInputMs: number;
+  /** Instant rules AI (vibes, twins, songs), computed in the pipeline worker. */
+  rulesMs: number;
   totalMs: number;
 }
 
@@ -74,6 +76,8 @@ export interface BuildResult {
   stats: WrappedStats;
   /** Sampled texts for the on-device AI worker only. Never rendered, never logged. */
   aiInput: AiInput;
+  /** Instant rule-based AI results (shown first; the optional model replaces them). */
+  rulesAi: AiResults;
   timings: BuildTimings;
 }
 

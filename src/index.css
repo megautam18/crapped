@@ -97,6 +97,7 @@ body {
   letter-spacing: -0.03em;
   zoom: 0.84;
 }
+/* --pulse (0-1, the beat) is set on these elements by the story loop (Story.tsx). */
 [data-skin="orbit"] .display.accent {
   text-shadow: 0 0 calc(18px + var(--pulse, 0) * 18px) color-mix(in srgb, var(--accent) 55%, transparent);
 }
@@ -167,6 +168,16 @@ body {
   background: color-mix(in srgb, var(--app-bg) 70%, transparent);
   border: 1px solid color-mix(in srgb, var(--app-fg) 12%, transparent);
   backdrop-filter: blur(10px);
+}
+/* Phones: a backdrop blur over the animated landing shader is re-blurred on every shader frame,
+   which low-end GPUs can't afford. A denser solid fill reads the same over the plain paper/night
+   background and keeps the dot band behind it calm. */
+@media (pointer: coarse) {
+  .glass {
+    background: color-mix(in srgb, var(--app-bg) 86%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 .hairline {
   border-color: color-mix(in srgb, var(--app-fg) 12%, transparent);

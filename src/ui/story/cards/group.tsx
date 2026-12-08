@@ -6,24 +6,16 @@ import {
   firstName,
   fitFontSize,
   formatDate,
-  formatDayKey,
   formatDuration,
-  formatHour,
-  formatHourRange,
   formatNumber,
   formatPct,
   formatRange,
-  monthName,
-  plural,
   shortName,
-  weekdayName,
 } from '../../format';
-import { BeatWords, Bar, Body, Chip, Collide, Columns, CountUp, Display, Label, PopEmoji, Rise, Row, Shell, Vinyl, YouTag } from '../kit';
+import { BeatWords, Bar, Body, Chip, Collide, CountUp, Display, Label, PopEmoji, Rise, Row, Shell, Vinyl, YouTag } from '../kit';
 import { VibeBody } from './member';
 import type { CardProps } from '../types';
 import { AiPending, groupName, sortedVibes, titleFor } from './shared';
-
-const HOUR_LABELS = ['12a', '6a', '12p', '6p', '11p'];
 
 export function GIntroCard({ ctx }: CardProps) {
   const name = groupName(ctx);
@@ -110,35 +102,6 @@ export function GLeaderboardCard({ ctx }: CardProps) {
           </Rise>
         ))}
       </div>
-    </Shell>
-  );
-}
-
-export function GActivityCard({ ctx }: CardProps) {
-  const g = ctx.stats.group;
-  const day = g.activity.busiestDay;
-  return (
-    <Shell kicker="Activity">
-      <Rise>
-        <Label>Busiest day of the year</Label>
-      </Rise>
-      <Rise at={1}>
-        <Display size={58} className="accent">
-          {day ? formatDayKey(day.date) : 'None'}
-        </Display>
-      </Rise>
-      <Rise at={2}>
-        <Body>{day ? `${formatNumber(day.count)} messages in one day. Whatever happened, you all had opinions.` : ''}</Body>
-      </Rise>
-      <Rise at={3} className="mt-2">
-        <Columns values={g.activity.hours} labels={HOUR_LABELS} at={3} describe={(i) => `${formatHourRange(i)} · ${plural(g.activity.hours[i] ?? 0, 'message')}`} />
-      </Rise>
-      <Rise at={5} className="mt-1 flex flex-wrap gap-2">
-        <Chip>Peak {formatHour(g.activity.busiestHour)}</Chip>
-        <Chip>{weekdayName(g.activity.busiestWeekday)}s</Chip>
-        <Chip>{monthName(g.activity.busiestMonth)}</Chip>
-        <Chip>{plural(g.streak.days, 'day')} streak</Chip>
-      </Rise>
     </Shell>
   );
 }

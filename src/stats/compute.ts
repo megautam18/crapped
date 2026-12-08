@@ -6,9 +6,14 @@ import type {
   MemberStats,
   Message,
   ParsedChat,
+  VibesFile,
   WrappedStats,
 } from '../types';
 import { DayTracker } from './activity';
+import { MEMBER_ERA_MIN_ACTIVE_WEEKS, MEMBER_ERA_MIN_MESSAGES, computeEras, createEraContext } from './eras';
+import { KIND_DELETED, KIND_MEDIA, clampU16, createMessageLog, indicesBySender, packOcc } from './log';
+import { groupMoments, longestRuns, memberMoments } from './moments';
+import { bundledVibeLexicon, compileVibeLexicon } from './vibeLexicon';
 import {
   SPAM_REPEAT_MAX,
   BURST_MIN,
@@ -35,13 +40,15 @@ import {
   styleCounts,
 } from './text';
 import { assignTitles } from './titles';
-import { compareNames, inc, median, safeDiv, topK } from './util';
+import { compareNames, inc, median, safeDiv, topK, topKBy } from './util';
 
 export interface ComputeOptions {
   /** Overrides the swear list from swears.ts. */
   swears?: readonly string[];
   /** Overrides the stopword set from stopwords.ts. */
   stopwords?: ReadonlySet<string>;
+  /** Overrides src/data/vibes.json for era vibe features/traits (tests). */
+  vibes?: VibesFile;
 }
 
 /** Per-member mutable accumulator for the single pass. */
@@ -59,7 +66,8 @@ interface MemberAcc {
   replyGaps: number[];
   burstCount: number;
   burstLongest: number;
-  tokens: Map<string, number>;
+  /** Token id (MessageLog.tokens) -> count. */
+  tokens: Map<number, number>;
   emojis: Map<string, number>;
   emojiCount: number;
   laughEmojis: number;
@@ -80,9 +88,21 @@ interface MemberAcc {
   days: DayTracker;
 }
 
+/*
+ * Token info = id * INFO_UNIT + flags (one cached Map lookup gives the interned id and every
+ * classification). Flags: bits 0-4 below, bits 5-12 = vibe keyword mask (VIBE_IDS order).
+ */
 const FLAG_SWEAR = 1;
 const FLAG_LAUGH = 2;
 const FLAG_TOPWORD = 4;
+/** Candidate era topWord: >= 3 chars, not a stopword, swear or laughter token. */
+const FLAG_ERA_WORD = 8;
+/** First token of a multi-token vibe keyword phrase. */
+const FLAG_PHRASE_FIRST = 16;
+const VIBE_SHIFT = 5;
+const INFO_UNIT = 1 << 13;
+/** Emoji info = id * 256 + vibe mask. */
+const EMOJI_UNIT = 256;
 
 function ensureChronological(messages: readonly Message[]): readonly Message[] {
   for (let i = 1; i < messages.length; i++) {
@@ -157,6 +177,69 @@ export function computeStats(chat: ParsedChat, opts: ComputeOptions = {}): Wrapp
   for (const w of opts.stopwords ?? STOPWORDS) stopwords.add(w.toLowerCase());
   const isSwear = buildSwearMatcher(opts.swears ?? SWEARS);
   const forEachEmoji = createEmojiExtractor();
+  const lex = opts.vibes ? compileVibeLexicon(opts.vibes) : bundledVibeLexicon();
+  const log = createMessageLog(messages.length);
+
+  // Token interning + classification: one string lookup per token occurrence; everything
+  // after that (per-message counts, member counts, flags, phrases) works on integer ids.
+  const tokenInfo = new Map<string, number>();
+  const tokFlags: number[] = [];
+  const msgCount: number[] = []; // current message's count per token id (reset by flushMessage)
+  const intern = (tok: string): number => {
+    let info = tokenInfo.get(tok);
+    if (info === undefined) {
+      let f = 0;
+      const swear = isSwear(tok);
+      const laugh = isLaughToken(tok);
+      const stop = stopwords.has(tok);
+      if (swear) f |= FLAG_SWEAR;
+      if (laugh) f |= FLAG_LAUGH;
+      if (tok.length >= 2 && !stop) f |= FLAG_TOPWORD;
+      if (tok.length >= 3 && !stop && !swear && !laugh) f |= FLAG_ERA_WORD;
+      if (lex.phraseFirst.has(tok)) f |= FLAG_PHRASE_FIRST;
+      f |= (lex.tokenMask.get(tok) ?? 0) << VIBE_SHIFT;
+      info = log.tokens.length * INFO_UNIT + f;
+      log.tokens.push(tok);
+      tokFlags.push(f);
+      msgCount.push(0);
+      tokenInfo.set(tok, info);
+    }
+    return info;
+  };
+  const tokenOf = (id: number) => log.tokens[id]!;
+  const isTopWordId = (id: number) => (tokFlags[id]! & FLAG_TOPWORD) !== 0;
+  // multi-token vibe phrases as token-id sequences, grouped by first token
+  const phrasesByFirst = new Map<number, { rest: number[]; mask: number }[]>();
+  for (const [phrase, mask] of lex.phraseMask) {
+    const ids = phrase.split(' ').map((t) => Math.floor(intern(t) / INFO_UNIT));
+    let list = phrasesByFirst.get(ids[0]!);
+    if (!list) phrasesByFirst.set(ids[0]!, (list = []));
+    list.push({ rest: ids.slice(1), mask });
+  }
+  const phraseHits = (seq: readonly number[]): number => {
+    let mask = 0;
+    for (let p = 0; p < seq.length - 1; p++) {
+      if (!(tokFlags[seq[p]!]! & FLAG_PHRASE_FIRST)) continue;
+      for (const ph of phrasesByFirst.get(seq[p]!) ?? []) {
+        const r = ph.rest;
+        if (p + r.length >= seq.length) continue;
+        let q = 0;
+        while (q < r.length && seq[p + 1 + q] === r[q]) q++;
+        if (q === r.length) mask |= ph.mask;
+      }
+    }
+    return mask;
+  };
+  const emojiInfo = new Map<string, number>();
+  const emojiInfoOf = (e: string): number => {
+    let info = emojiInfo.get(e);
+    if (info === undefined) {
+      info = log.emojis.length * EMOJI_UNIT + (lex.emojiMask.get(e) ?? 0);
+      log.emojis.push(e);
+      emojiInfo.set(e, info);
+    }
+    return info;
+  };
 
   const infoById = new Map(chat.senders.map((s) => [s.id, s]));
   const indexById = new Map<string, number>();
@@ -224,23 +307,63 @@ export function computeStats(chat: ParsedChat, opts: ComputeOptions = {}): Wrapp
   let cur: MemberAcc | null = null;
   const onMention = (key: string) => inc(cur!.mentionKeys, key);
   // Per-message counts (reused), flushed with the SPAM_REPEAT_MAX cap.
-  const msgTokens = new Map<string, number>();
+  const msgIds: number[] = []; // distinct token ids of the current message, first-seen order
+  const msgSeq: number[] = []; // token ids in order (multi-token vibe phrases)
+  let msgPhrase = false;
   const msgEmojis = new Map<string, number>();
-  const onToken = (tok: string) => inc(msgTokens, tok);
+  const onToken = (tok: string) => {
+    const info = intern(tok);
+    const f = info % INFO_UNIT;
+    const id = (info - f) / INFO_UNIT;
+    if (msgCount[id] === 0) msgIds.push(id);
+    msgCount[id]!++;
+    msgSeq.push(id);
+    if (f & FLAG_PHRASE_FIRST) msgPhrase = true;
+  };
   const onEmoji = (e: string) => inc(msgEmojis, e);
-  const flushMessage = (a: MemberAcc) => {
-    for (const [tok, c] of msgTokens) {
+  /** Folds one text message into its member and records its per-message facts in the log. */
+  const flushMessage = (a: MemberAcc, i: number) => {
+    let words = 0;
+    let swears = 0;
+    let laughs = 0;
+    let vibes = 0;
+    for (let k = 0; k < msgIds.length; k++) {
+      const id = msgIds[k]!;
+      const c = msgCount[id]!;
+      msgCount[id] = 0;
       const n = c > SPAM_REPEAT_MAX ? 1 : c;
-      a.words += n;
-      inc(a.tokens, tok, n);
+      words += n;
+      inc(a.tokens, id, n);
+      const f = tokFlags[id]!;
+      if (f & FLAG_SWEAR) swears += n;
+      if (f & FLAG_LAUGH) laughs += n;
+      if (f & FLAG_ERA_WORD) {
+        log.occ.push(packOcc(id, n));
+      }
+      vibes |= f >> VIBE_SHIFT;
     }
+    if (msgPhrase && msgSeq.length > 1) vibes |= phraseHits(msgSeq);
+    a.words += words;
     for (const [e, c] of msgEmojis) {
       const n = c > SPAM_REPEAT_MAX ? 1 : c;
       a.emojiCount += n;
       inc(a.emojis, e, n);
-      if (LAUGH_EMOJIS.has(e)) a.laughEmojis += n;
+      if (LAUGH_EMOJIS.has(e)) {
+        a.laughEmojis += n;
+        laughs += n;
+      }
+      const info = emojiInfoOf(e);
+      const mask = info % EMOJI_UNIT;
+      vibes |= mask;
+      log.emo.push(packOcc((info - mask) / EMOJI_UNIT, n));
     }
-    msgTokens.clear();
+    log.words[i] = clampU16(words);
+    log.swears[i] = clampU16(swears);
+    log.laughs[i] = clampU16(laughs);
+    log.vibes[i] = vibes;
+    msgIds.length = 0;
+    msgSeq.length = 0;
+    msgPhrase = false;
     msgEmojis.clear();
   };
 
@@ -264,6 +387,12 @@ export function computeStats(chat: ParsedChat, opts: ComputeOptions = {}): Wrapp
       cachedMonth = d.getUTCMonth();
     }
     const hour = Math.floor((ts - day * DAY_MS) / HOUR_MS);
+    log.ts[i] = ts;
+    log.day[i] = day;
+    log.hour[i] = hour;
+    log.sender[i] = idx;
+    log.occStart[i] = log.occ.length;
+    log.emoStart[i] = log.emo.length;
     groupDays.add(day, hour, cachedWeekday, cachedMonth);
     a.days.add(day, hour, cachedWeekday, cachedMonth);
 
@@ -302,10 +431,12 @@ export function computeStats(chat: ParsedChat, opts: ComputeOptions = {}): Wrapp
     if (m.edited) a.edited++;
     if (m.links) a.links += m.links;
     if (m.kind === 'media') {
+      log.kind[i] = KIND_MEDIA;
       a.media++;
       const t = m.media;
       if (t && t !== 'unknown') a.mediaByType[t] = (a.mediaByType[t] ?? 0) + 1;
     } else if (m.kind === 'deleted') {
+      log.kind[i] = KIND_DELETED;
       a.deleted++;
     } else {
       a.textMessages++;
@@ -320,29 +451,18 @@ export function computeStats(chat: ParsedChat, opts: ComputeOptions = {}): Wrapp
         if (sc.hasQuestion) a.questionMsgs++;
         forEachToken(clean, onToken);
         forEachEmoji(clean, onEmoji);
-        flushMessage(a);
+        flushMessage(a, i);
         cur = null;
       }
     }
   }
   closeRun();
+  log.occStart[messages.length] = log.occ.length;
+  log.emoStart[messages.length] = log.emo.length;
 
   /* ---------------- finalise ---------------- */
 
   const total = messages.length;
-  const tokenFlags = new Map<string, number>();
-  const classify = (tok: string): number => {
-    let f = tokenFlags.get(tok);
-    if (f === undefined) {
-      f = 0;
-      if (isSwear(tok)) f |= FLAG_SWEAR;
-      if (isLaughToken(tok)) f |= FLAG_LAUGH;
-      if (tok.length >= 2 && !stopwords.has(tok)) f |= FLAG_TOPWORD;
-      tokenFlags.set(tok, f);
-    }
-    return f;
-  };
-  const isTopWord = (tok: string) => (classify(tok) & FLAG_TOPWORD) !== 0;
 
   // mentions (resolved after the pass, when every member is known)
   const resolve = createMentionResolver(
@@ -363,7 +483,7 @@ export function computeStats(chat: ParsedChat, opts: ComputeOptions = {}): Wrapp
     }
   }
 
-  const groupTokens = new Map<string, number>();
+  const groupTokens = new Map<number, number>();
   const groupEmojis = new Map<string, number>();
   const groupMediaByType: Partial<Record<MediaType, number>> = {};
 
@@ -371,14 +491,14 @@ export function computeStats(chat: ParsedChat, opts: ComputeOptions = {}): Wrapp
     let swears = 0;
     let laughs = a.laughEmojis;
     const swearCounts = new Map<string, number>();
-    for (const [tok, count] of a.tokens) {
-      const f = classify(tok);
+    for (const [id, count] of a.tokens) {
+      const f = tokFlags[id]!;
       if (f & FLAG_SWEAR) {
         swears += count;
-        swearCounts.set(tok, count);
+        swearCounts.set(log.tokens[id]!, count);
       }
       if (f & FLAG_LAUGH) laughs += count;
-      if (f & FLAG_TOPWORD) inc(groupTokens, tok, count);
+      if (f & FLAG_TOPWORD) inc(groupTokens, id, count);
     }
     for (const [e, count] of a.emojis) inc(groupEmojis, e, count);
     for (const [t, count] of Object.entries(a.mediaByType) as [MediaType, number][]) {
@@ -404,7 +524,7 @@ export function computeStats(chat: ParsedChat, opts: ComputeOptions = {}): Wrapp
       killers: a.killers,
       reply: { medianMs: median(a.replyGaps), samples: a.replyGaps.length },
       bursts: { count: a.burstCount, longest: a.burstLongest },
-      topWords: topK(a.tokens, TOP_N, isTopWord),
+      topWords: topKBy(a.tokens, TOP_N, tokenOf, isTopWordId),
       topEmojis: topK(a.emojis, TOP_N),
       emojis: a.emojiCount,
       swears: { count: swears, top: topK(swearCounts, TOP_N) },
@@ -429,6 +549,8 @@ export function computeStats(chat: ParsedChat, opts: ComputeOptions = {}): Wrapp
         questionRate: safeDiv(a.questionMsgs, tm),
         laughRate: safeDiv(laughs, tm),
       },
+      eras: [], // filled after the pass (kept in the literal so every MemberStats has one shape)
+      moments: [],
     };
   });
 
@@ -442,8 +564,49 @@ export function computeStats(chat: ParsedChat, opts: ComputeOptions = {}): Wrapp
     groupTokens,
     groupEmojis,
     groupMediaByType,
-    isTopWord,
+    tokenOf,
+    isTopWord: isTopWordId,
   });
+
+  /* ---------------- eras and moments (post-pass over the compact log) ---------------- */
+  const memberIds = accs.map((a) => a.id);
+  const memberNames = accs.map((a) => a.name);
+  // people's names often top word lists: every word of every display name / id is excluded
+  const excludedTokens = new Uint8Array(log.tokens.length);
+  for (const a of accs) {
+    for (const s of [a.name, a.id]) {
+      forEachToken(s, (t) => {
+        const info = tokenInfo.get(t);
+        if (info !== undefined) excludedTokens[Math.floor(info / INFO_UNIT)] = 1;
+      });
+    }
+  }
+  const n = messages.length;
+  const lastDay = n ? log.day[n - 1]! : 0;
+  const eraCtx = createEraContext(log, memberIds, memberNames, excludedTokens);
+  const momentCtx = { log, memberIds, memberNames };
+  const everyMessage = new Int32Array(n);
+  for (let i = 0; i < n; i++) everyMessage[i] = i;
+  group.eras = n ? computeEras(eraCtx, { indices: everyMessage, startDay: log.day[0]!, endDay: lastDay, group: true }) : [];
+  group.moments = groupMoments(momentCtx);
+  const byMember = indicesBySender(log, accs.length);
+  const runs = longestRuns(log, accs.length);
+  for (const a of accs) {
+    const ms = unsorted[a.index]!;
+    const idx = byMember[a.index]!;
+    // member eras run from their first message to the end of the chat, so going quiet late shows up
+    ms.eras =
+      a.messages >= MEMBER_ERA_MIN_MESSAGES
+        ? computeEras(eraCtx, {
+            indices: idx,
+            startDay: log.day[idx[0]!]!,
+            endDay: lastDay,
+            group: false,
+            minActiveWeeks: MEMBER_ERA_MIN_ACTIVE_WEEKS,
+          })
+        : [];
+    ms.moments = memberMoments(momentCtx, a.index, idx, ms.streak, runs[a.index] ?? null);
+  }
 
   const eligibleMemberIds = members.filter((m) => m.messages >= ELIGIBLE_MIN_MESSAGES).map((m) => m.id);
 
@@ -465,10 +628,11 @@ function buildGroup(
   mentionTargets: readonly Map<number, number>[],
   groupDays: DayTracker,
   agg: {
-    groupTokens: Map<string, number>;
+    groupTokens: Map<number, number>;
     groupEmojis: Map<string, number>;
     groupMediaByType: Partial<Record<MediaType, number>>;
-    isTopWord: (tok: string) => boolean;
+    tokenOf: (id: number) => string;
+    isTopWord: (id: number) => boolean;
   },
 ): GroupStats {
   const sum = (f: (m: MemberStats) => number) => members.reduce((s, m) => s + f(m), 0);
@@ -497,7 +661,7 @@ function buildGroup(
     leaderboard: members.map((m) => ({ memberId: m.id, name: m.name, messages: m.messages, share: m.share })),
     activity,
     streak,
-    topWords: topK(agg.groupTokens, TOP_N, agg.isTopWord),
+    topWords: topKBy(agg.groupTokens, TOP_N, agg.tokenOf, agg.isTopWord),
     topEmojis: topK(agg.groupEmojis, TOP_N),
     awards: {
       nightOwl: pickAward(members, { value: (m) => m.night.share, minMessages: ELIGIBLE_MIN_MESSAGES }),
@@ -518,6 +682,8 @@ function buildGroup(
       tagger: pickAward(members, { value: (m) => m.mentions.made }),
     },
     topDuo: topDuo(accs, mentionTargets),
+    eras: [],
+    moments: [],
   };
 }
 
