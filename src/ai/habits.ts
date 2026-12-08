@@ -19,7 +19,12 @@ export type HabitKey =
   | 'slow'
   | 'caps'
   | 'questions'
-  | 'lurker';
+  | 'lurker'
+  // group-only signals (groupSignals)
+  | 'balanced'
+  | 'carried'
+  | 'busy'
+  | 'dead';
 
 export type TagWeights = Partial<Record<SongTag, number>>;
 
@@ -162,6 +167,37 @@ export function habitSignals(m: AiMemberInput, ctx: HabitContext): HabitSignal[]
     if (strength > 0) out.push({ key: h.key, strength, phrase: h.phrase, tags: h.tags });
   }
   return out.sort((a, b) => b.strength - a.strength);
+}
+
+/** Days the Wrapped covers, for messages-per-day. The year filter keeps 1 Jan to the last message. */
+const GROUP_DAYS = 330;
+
+/**
+ * Signals about the chat as a whole (group song only): how evenly people talk, whether one person
+ * carries it, and how busy or dead it is. Strongest first, strength > 0 only.
+ */
+export function groupSignals(input: AiInput): HabitSignal[] {
+  const ms = input.members.filter((m) => m.messages > 0);
+  const total = ms.reduce((a, m) => a + m.messages, 0);
+  const perDay = total / GROUP_DAYS;
+  // "everyone talks equally" only reads as a squad when the chat is actually alive
+  const alive = rescale(perDay, 0.5, 3);
+  const out: HabitSignal[] = [];
+  if (ms.length >= 3 && total > 0) {
+    // normalised entropy of message shares: 1 = everyone talks equally
+    let h = 0;
+    for (const m of ms) {
+      const p = m.messages / total;
+      h -= p * Math.log(p);
+    }
+    const balance = h / Math.log(ms.length);
+    const top = Math.max(...ms.map((m) => m.messages)) / total;
+    out.push({ key: 'balanced', strength: alive * rescale(balance, 0.75, 0.95), phrase: 'everyone chipping in', tags: { squad: 1, wholesome: 0.3 } });
+    out.push({ key: 'carried', strength: rescale(top, 0.4, 0.65), phrase: 'one person carrying the whole chat', tags: { dramatic: 0.6, savage: 0.5, hype: 0.3 } });
+  }
+  out.push({ key: 'busy', strength: rescale(perDay, 15, 80), phrase: 'a chat that never sleeps', tags: { party: 1, hype: 0.6, chaotic: 0.4 } });
+  out.push({ key: 'dead', strength: 0.8 * (1 - rescale(perDay, 0.3, 1.5)), phrase: 'a chat that is mostly dead', tags: { quiet: 1, sad: 0.6, dry: 0.4 } });
+  return out.filter((s) => s.strength > 0).sort((a, b) => b.strength - a.strength);
 }
 
 /** Additive vibe nudges from habits (rules fallback and model prior), in "matched-sample rate" units. */

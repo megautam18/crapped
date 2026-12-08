@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { SongDef, SongsFile } from '../types';
-import { hinglishGroup, SONGS_FIXTURE, VIBES_FIXTURE } from './__fixtures__/hinglish';
+import type { AiInput, SongDef, SongsFile } from '../types';
+import { hinglishGroup, makeMember, SONGS_FIXTURE, VIBES_FIXTURE } from './__fixtures__/hinglish';
+import { groupSignals } from './habits';
 import { sanitizeContent } from './content';
 import { computeRulesAi } from './rules';
 import {
+  chatMood,
+  languageAffinity,
   loadSongCatalogue,
   mergeSongFiles,
   moodFromTags,
@@ -11,8 +14,9 @@ import {
   sanitizeSong,
   songMood,
   spotifySearchUrl,
+  spreadMoods,
 } from './songs';
-import { languageShares } from './text';
+import { languageShares, latinLanguage, romanisedIndicLanguage } from './text';
 
 /** Catalogue-style songs: tags + mood numbers, no vibe line (like the phase-7 catalogue). */
 const MOOD_CATALOGUE: SongsFile = {
@@ -138,9 +142,11 @@ describe('rules song match with a mood + tag catalogue (no vibe lines)', () => {
     expect(song('priya').tags).toContain('planner');
     expect(song('ananya').tags).toContain('wholesome');
     expect(song('vikram').mood!.energy).toBeLessThanOrEqual(0.2);
-    expect(song('rohan').mood!.energy).toBeGreaterThanOrEqual(0.75);
-    expect(song('kabir').mood!.energy).toBeGreaterThanOrEqual(0.75);
+    // the chaotic group picks its anthem first; with only three loud songs in this tiny catalogue
+    // the two chaotic members and the group can't all get one, but most do
     expect(byId(res.group.song!.songId).mood!.energy).toBeGreaterThanOrEqual(0.7);
+    const loud = [song('rohan'), song('kabir'), byId(res.group.song!.songId)].filter((s) => s.mood!.energy >= 0.75);
+    expect(loud.length).toBeGreaterThanOrEqual(2);
   });
 
   it('writes the reason from the profile, with a Spotify search link', () => {
@@ -184,5 +190,85 @@ describe('languageShares', () => {
     expect(s.en).toBeCloseTo(1 / 3, 5);
     expect(s.pa).toBeCloseTo(1 / 3, 5);
     expect(languageShares([])).toEqual({});
+  });
+});
+
+describe('romanised Punjabi / Tamil / Telugu', () => {
+  it('detects each language from marker words and leaves Hinglish and English alone', () => {
+    expect(romanisedIndicLanguage('machan enna panra da')).toBe('ta');
+    expect(romanisedIndicLanguage('nenu vastunna ra, emaindi')).toBe('te');
+    expect(romanisedIndicLanguage('oye paaji kithe ho')).toBe('pa');
+    expect(romanisedIndicLanguage('bhai kya scene hai aaj')).toBeNull();
+    expect(romanisedIndicLanguage('see you at the cafe tomorrow')).toBeNull();
+    const s = languageShares(['machan enna panra', 'dei enga iruka', 'ok see you']);
+    expect(s.ta).toBeCloseTo(2 / 3, 5);
+  });
+});
+
+describe('language affinity', () => {
+  const song = (language: string) => ({ id: 'x', title: 'X', artist: 'A', language, tags: [] }) as SongDef;
+  it('scores the main language 1 and related languages lower', () => {
+    const hinglish = { hi: 0.9, en: 0.1 };
+    expect(languageAffinity(hinglish, song('hi'))).toBe(1);
+    expect(languageAffinity(hinglish, song('pa'))).toBeCloseTo(0.7, 5);
+    expect(languageAffinity(hinglish, song('en'))).toBeCloseTo(0.3, 5);
+    expect(languageAffinity(hinglish, song('ta'))).toBe(0);
+    expect(languageAffinity({ en: 0.5, hi: 0.5 }, song('hi'))).toBe(1);
+    expect(languageAffinity({}, song('en'))).toBe(0);
+  });
+});
+
+describe('chat mood', () => {
+  it('reads loud, laughing texters as happier and more energetic than dry ones', () => {
+    const [loud, dry] = hinglishGroup().members.filter((m) => m.id === 'rohan' || m.id === 'vikram').sort((a) => (a.id === 'rohan' ? -1 : 1));
+    const a = chatMood(loud!);
+    const b = chatMood(dry!);
+    expect(a.valence).toBeGreaterThan(b.valence + 0.2);
+    expect(a.energy).toBeGreaterThan(b.energy + 0.2);
+  });
+
+  it('spreadMoods pushes members apart from the group average and stays in range', () => {
+    const out = spreadMoods([
+      { valence: 0.6, energy: 0.6, danceability: 0.6 },
+      { valence: 0.4, energy: 0.4, danceability: 0.4 },
+    ]);
+    expect(out[0]!.valence).toBeGreaterThan(0.6);
+    expect(out[1]!.energy).toBeLessThan(0.4);
+    for (const m of spreadMoods([{ valence: 1, energy: 0, danceability: 0.5 }, { valence: 0, energy: 1, danceability: 0.5 }])) {
+      for (const v of Object.values(m)) expect(v >= 0.05 && v <= 0.95).toBe(true);
+    }
+  });
+});
+
+describe('group song', () => {
+  const texts = ['haan', 'ok', 'hmm'];
+  const group = (perMember: number[]): AiInput => ({
+    year: 2026,
+    members: perMember.map((n, i) => makeMember({ id: `m${i}`, name: `M${i}`, messages: n, texts, peakHour: 12 })),
+  });
+
+  it('reads busy, dead, balanced and carried chats', () => {
+    const keys = (input: AiInput) => groupSignals(input).map((s) => s.key);
+    expect(keys(group([9000, 8000, 7000]))).toContain('busy');
+    expect(keys(group([9000, 8000, 7000]))).toContain('balanced');
+    expect(keys(group([40, 30, 20]))).toContain('dead');
+    expect(keys(group([40, 30, 20]))).not.toContain('balanced');
+    expect(keys(group([5000, 300, 200]))).toContain('carried');
+  });
+
+  it('no longer forces a squad anthem and picks before the members', () => {
+    const res = computeRulesAi(hinglishGroup(), { vibes: VIBES_FIXTURE, songs: MOOD_CATALOGUE });
+    // the chaotic group's single best song in this catalogue
+    expect(res.group.song!.songId).toBe('clown-music');
+  });
+});
+
+describe('Hinglish vs English per message', () => {
+  it('counts short Hinglish as Hindi, ignores filler, and keeps English English', () => {
+    for (const t of ['kya hua', 'arre yaar', 'abe chup', 'kidhar hai', 'acha', 'bhot sahi', 'mera phone', 'chalo done']) expect(latinLanguage(t)).toBe('hi');
+    for (const t of ['ok', 'lol', 'haha', 'hmm', 'omg']) expect(latinLanguage(t)).toBeNull();
+    for (const t of ['are you coming tonight', 'see you tomorrow', 'that was so funny', 'where are you']) expect(latinLanguage(t)).toBe('en');
+    const everyday = ['kya hua', 'haan bhai', 'kaha hai tu', 'arre yaar', 'ok', 'lol', 'mujhe nahi pata', 'sahi hai', 'are you coming', 'abe chup'];
+    expect(languageShares(everyday).hi!).toBeGreaterThan(0.85);
   });
 });

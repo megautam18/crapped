@@ -249,12 +249,15 @@ export function rulesVibeDistribution(m: AiMemberInput, ctx: HabitContext, rules
   return p;
 }
 
-/** Message-weighted average of member distributions. */
+/**
+ * Average of member distributions weighted by sqrt(messages): busy members count more, but the
+ * two loudest people can't drown out everyone else (10x the messages = ~3x the say).
+ */
 export function groupVibeDistribution(dists: readonly VibeWeights[], messages: readonly number[]): VibeWeights {
   const out = emptyVibeWeights();
   let total = 0;
   dists.forEach((d, i) => {
-    const w = Math.max(0, messages[i] ?? 0) || 0;
+    const w = Math.sqrt(Math.max(0, messages[i] ?? 0) || 0);
     total += w;
     for (const id of VIBE_IDS) out[id] += d[id] * w;
   });
