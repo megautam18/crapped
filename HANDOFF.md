@@ -10,7 +10,7 @@ Last updated: 2026-12-08 ~19:15 IST (cloud session, branch `claude/finish-handof
 
 A static website. You drop in a WhatsApp chat export (`.txt` or `.zip`) and get a Spotify-Wrapped-style story for the year: one for the whole group, one for each person, and a separate "Our Wrapped" for a one-on-one chat. **Everything runs in the browser.** There is no backend and no analytics, and chat text never leaves the device.
 
-- Live (older build, from before this session's work): https://chat-wrapped-2026.vercel.app (Vercel project `chat-wrapped-2026`, account `itisnotkeshav`).
+- Live: **https://crapped.vercel.app** (Vercel project `crapped`, owner account `megautam18`). The older build is still at https://chat-wrapped-2026.vercel.app (teammate account `itisnotkeshav`).
 - Repo: `megautam18/crapped`. `main` holds "Build 1" plus the teammate's PR #1 (UI, AI, DM stories). This session's work is on the branch described in section 9.
 
 ## 2. The spec (PRD summary)
@@ -119,7 +119,7 @@ Vite 6, React 19, TypeScript 5.9, Tailwind 4, framer-motion, Vitest 3. Web Worke
 | Build | `npm run build` (writes `dist/` incl. `vercel.json`) |
 | Preview with production headers | `npm run build && npm run preview` |
 | Song catalogue | `npm run songs:pull` (network, once), then `npm run songs:build` (offline). See `scripts/songs/README.md` |
-| Deploy | `npx vercel deploy dist --prod --yes --project chat-wrapped-2026` |
+| Deploy | `npx vercel deploy dist --prod --yes --project crapped --archive=tgz` (owner account) |
 
 ### Data flow
 ```
@@ -227,7 +227,15 @@ Tips that saved time:
 
 ## 8. Deploys and rollback
 
-Deploys are CLI uploads of the built `dist/` (no git integration). Production history (newest last): `gk9bbl231` (first build with the AI model), `ds4dd756q` (+ spam filter), `7i6sj6ll6` (+ saved file, tap-to-start on phones), `a45f53dpl` (+ save checks its own file; current live). Roll back with `npx vercel rollback <deployment-url>`, or use the dashboard → Promote to Production. **Don't deploy while section 3 has IN FLIGHT items unverified.** A fresh deploy also needs `public/models` (run `npm run fetch-model`).
+**Production is now https://crapped.vercel.app** (Vercel project `crapped`, account `megautam18`, the owner's). It was first deployed 2026-12-08 from branch `handoff-dec8` @ `f24ada1`: everything through the final audit plus the "roasts change" commit (receipts cards). Verified live:
+- the CSP and security headers arrive as HTTP headers, including on the worker scripts;
+- the model (118 MB) and ORT are served from the site with a 7-day cache;
+- `vercel.json` is not publicly served;
+- the site is public (no deployment protection).
+
+Redeploy (logged in to the owner's account): `npm run build && npx vercel deploy dist --prod --yes --project crapped --archive=tgz`.
+
+Older history on the teammate's account (project `chat-wrapped-2026`, https://chat-wrapped-2026.vercel.app, now an older build). Deploys are CLI uploads of the built `dist/` (no git integration). Production history (newest last): `gk9bbl231` (first build with the AI model), `ds4dd756q` (+ spam filter), `7i6sj6ll6` (+ saved file, tap-to-start on phones), `a45f53dpl` (+ save checks its own file). Roll back with `npx vercel rollback <deployment-url>`, or use the dashboard → Promote to Production. **Don't deploy while section 3 has IN FLIGHT items unverified.** A fresh deploy also needs `public/models` (run `npm run fetch-model`).
 
 ## 9. Git state
 
