@@ -1,12 +1,18 @@
 import { motion } from 'framer-motion';
 import { useRef, useState } from 'react';
 import { Field } from '../shader/Field';
+import { BlackHole, type Point } from './BlackHole';
 import { ThemeToggle } from './ThemeToggle';
 
 export interface LandingProps {
-  onFile: (file: File) => void;
-  onDemo: () => void;
-  onDemoDm: () => void;
+  /** `from` is where the file appeared on screen, so the drop animation can start there. */
+  onFile: (file: File, from: Point | null) => void;
+  onDemo: (from: Point | null) => void;
+  onDemoDm: (from: Point | null) => void;
+  /** Set while the chosen file is falling into the black hole. */
+  dropping: { name: string; from: Point | null; key: number } | null;
+  onGulp: () => void;
+  onDropped: () => void;
   error: string | null;
   night: boolean;
   onNight: (n: boolean) => void;
@@ -17,14 +23,21 @@ const STEPS = {
   iphone: ['Open the group, tap its name', 'Scroll down → Export Chat', 'Choose Without Media', 'Save to Files, then drop the .zip here'],
 };
 
+function centerOf(el: Element | null): Point | null {
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
 const rise = (i: number) => ({
   initial: { opacity: 0, y: 24 },
   animate: { opacity: 1, y: 0 },
   transition: { delay: 0.08 * i, duration: 0.7, ease: [0.2, 0.8, 0.2, 1] as const },
 });
 
-export function Landing({ onFile, onDemo, onDemoDm, error, night, onNight }: LandingProps) {
+export function Landing({ onFile, onDemo, onDemoDm, dropping, onGulp, onDropped, error, night, onNight }: LandingProps) {
   const input = useRef<HTMLInputElement>(null);
+  const zone = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState(false);
   const [os, setOs] = useState<'android' | 'iphone'>(/iPhone|iPad/.test(navigator.userAgent) ? 'iphone' : 'android');
 
@@ -41,7 +54,14 @@ export function Landing({ onFile, onDemo, onDemoDm, error, night, onNight }: Lan
         logicalWidth={420}
         seed={1.3}
       />
-      <div className="relative mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-6 pb-10 lg:max-w-6xl lg:px-12 lg:pt-10">
+      {/* the page is pulled towards the hole while the file falls in */}
+      <motion.div
+        initial={false}
+        animate={dropping ? { scale: 0.82, opacity: 0, y: 30 } : { scale: 1, opacity: 1, y: 0 }}
+        transition={{ duration: 0.9, ease: [0.5, 0, 0.75, 0] }}
+        style={{ transformOrigin: '50% 50vh', pointerEvents: dropping ? 'none' : undefined }}
+        className="relative mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-6 pb-10 lg:max-w-6xl lg:px-12 lg:pt-10"
+      >
         <header className="mono flex items-center justify-between text-[10px] tracking-[0.16em] text-fg/60 uppercase">
           <span>Chat Wrapped · 2026</span>
           <ThemeToggle night={night} onChange={onNight} className="glass h-8 w-8 text-fg" />
@@ -66,6 +86,7 @@ export function Landing({ onFile, onDemo, onDemoDm, error, night, onNight }: Lan
           <div className="lg:pt-4">
             <motion.div
               {...rise(2)}
+              ref={zone}
               role="button"
               tabIndex={0}
               whileHover={{ scale: 1.015 }}
@@ -81,7 +102,7 @@ export function Landing({ onFile, onDemo, onDemoDm, error, night, onNight }: Lan
                 e.preventDefault();
                 setDrag(false);
                 const f = e.dataTransfer.files[0];
-                if (f) onFile(f);
+                if (f) onFile(f, { x: e.clientX, y: e.clientY });
               }}
               className={`glass mt-8 cursor-pointer rounded-3xl p-6 text-center transition-colors lg:mt-0 lg:py-12 ${drag ? 'border-fg/50' : ''}`}
             >
@@ -94,7 +115,7 @@ export function Landing({ onFile, onDemo, onDemoDm, error, night, onNight }: Lan
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
-                  if (f) onFile(f);
+                  if (f) onFile(f, centerOf(zone.current));
                   e.target.value = '';
                 }}
               />
@@ -103,11 +124,11 @@ export function Landing({ onFile, onDemo, onDemoDm, error, night, onNight }: Lan
 
             <motion.div {...rise(3)} className="mono mt-3 flex flex-wrap items-center justify-center gap-x-1 text-[10px] tracking-[0.14em] text-fg/80 uppercase">
               <span className="text-fg/55">No export handy? Try a demo</span>
-              <button type="button" onClick={onDemo} className="rounded-full px-2 py-2 uppercase underline underline-offset-4 hover:text-hot">
+              <button type="button" onClick={(e) => onDemo(centerOf(e.currentTarget))} className="rounded-full px-2 py-2 uppercase underline underline-offset-4 hover:text-hot">
                 group
               </button>
               <span className="text-fg/40">or</span>
-              <button type="button" onClick={onDemoDm} className="rounded-full px-2 py-2 uppercase underline underline-offset-4 hover:text-hot">
+              <button type="button" onClick={(e) => onDemoDm(centerOf(e.currentTarget))} className="rounded-full px-2 py-2 uppercase underline underline-offset-4 hover:text-hot">
                 DM →
               </button>
             </motion.div>
@@ -151,7 +172,8 @@ export function Landing({ onFile, onDemo, onDemoDm, error, night, onNight }: Lan
             Your chat stays on your device. Nothing is uploaded, stored or tracked.
           </p>
         </footer>
-      </div>
+      </motion.div>
+      {dropping ? <BlackHole key={dropping.key} name={dropping.name} from={dropping.from} onGulp={onGulp} onDone={onDropped} /> : null}
     </div>
   );
 }
