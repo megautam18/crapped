@@ -492,6 +492,8 @@ export interface VibeDef {
   label: string;
   emoji: string;
   description: string; // one line, for the vibe card
+  /** Savage-mode wording for the vibe card (crude); label/description are used in Mild and when this is missing. */
+  savage?: { label: string; description: string };
   examples: string[]; // 10-20 example chat messages (English, Hindi, Hinglish) used as embedding anchors
   keywords: string[]; // lowercase words/phrases for the rule-based fallback
   emojis: string[]; // emojis that signal this vibe in the fallback

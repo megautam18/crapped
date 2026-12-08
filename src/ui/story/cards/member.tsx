@@ -124,12 +124,12 @@ export function VibeBody({ kicker, label, vibes }: { kicker: string; label: stri
       <Rise at={1}>
         <motion.div key={top.id} initial={sel ? { opacity: 0, y: 10 } : false} animate={{ opacity: 1, y: 0 }}>
           <Display size={64} className="accent">
-            {top.pct}% {top.def?.label ?? top.id}
+            {top.pct}% {top.label}
           </Display>
         </motion.div>
       </Rise>
       <Rise at={2}>
-        <Body>{top.def?.description}</Body>
+        <Body>{top.description}</Body>
       </Rise>
       <div className="mt-2 flex flex-col gap-2.5">
         {vibes.map((v, i) => (
@@ -147,7 +147,7 @@ export function VibeBody({ kicker, label, vibes }: { kicker: string; label: stri
             >
               <span className="body font-semibold">
                 <span className="emoji mr-1.5">{v.def?.emoji}</span>
-                {v.def?.label ?? v.id}
+                {v.label}
               </span>
               <span className="mono text-[11px] tabular-nums">{v.pct}%</span>
             </button>
@@ -325,7 +325,7 @@ export function SummaryCard({ ctx }: CardProps) {
         <Row k="Peak" v={`${formatHour(m.activity.busiestHour)} · ${MONTHS_SHORT[m.activity.busiestMonth]}`} />
         <Row k="Streak" v={plural(m.streak.days, 'day')} />
         <Row k="Reply" v={m.reply.medianMs === null ? 'Never' : formatDuration(m.reply.medianMs)} />
-        {vibe ? <Row k="Vibe" v={`${vibe.pct}% ${vibe.def?.label ?? vibe.id}`} /> : null}
+        {vibe ? <Row k="Vibe" v={`${vibe.pct}% ${vibe.label}`} /> : null}
         {ai?.twin && !isDm(ctx.stats) ? <Row k="Twin" v={shortName(ai.twin.name, 16)} /> : null}
         {ai?.song ? <Row k="Song" v={shortName(ai.song.title, 20)} /> : null}
       </Rise>
